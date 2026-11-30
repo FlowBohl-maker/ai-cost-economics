@@ -2,7 +2,7 @@
 
   from workflows.cost import cost
   from workflows.profile import load_profile
-  cost(load_profile("workflows/profiles/example_placeholder.yaml"), "2027-06", "base")
+  cost(load_profile("workflows/profiles/w1_data_qa.yaml"), "2027-06", "base")
 
 Two price views, each at low / central / high token volumes:
 - cheapest (low price case): the cheapest model with ECI >= the band's lower edge (config/capability_bands.yaml),
@@ -190,6 +190,7 @@ def cost(profile: Profile, month, scenario: str = "base", curves: PriceCurves | 
     except CostError as e:
         raise CostError(f"{profile.name}: {e}") from None
     period = next(v for v in views.values() if v is not None)
-    return {"profile": profile.name, "month": m, "scenario": scenario, "example": profile.example,
+    return {"profile": profile.name, "month": m, "scenario": scenario, "example": profile.example, "runs_unit": profile.runs_unit,
+            "volumes_label": profile.volumes_label,
             "band": band.name if band else None, "period": curves.period(month), "views": views, "band_up": up,
             "warnings": bands.edge_warnings(profile.min_eci) if profile.min_eci is not None else [], "notes": notes}

@@ -1,0 +1,21 @@
+# assumed volumes, v2, 27 Nov 2026. Source: docs/workflow-definitions.md (v2). Not measured.
+name: W6-monitoring-check
+description: >-
+  W6 Daily monitoring / alerts batch: check one company in a client's coverage list for material overnight news or filings. 1 call, usually no alert. One task = one company check.
+volumes_label: assumed volumes, v2, 27 Nov 2026
+
+tokens_per_task:
+  input: {low: 1000, central: 1500, high: 4000}
+  output: {low: 30, central: 80, high: 300}
+  reasoning: {low: 0, central: 0, high: 500}
+  cache_read: {low: 1000, central: 1000, high: 2000}
+  cache_write: 0
+
+model:
+  band: small
+
+effort: none
+
+runs_per_month: 21000
+runs_unit: client
+notes: 1,000 companies x 21 working days per client per month.

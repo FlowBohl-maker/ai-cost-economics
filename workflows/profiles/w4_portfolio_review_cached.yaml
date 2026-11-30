@@ -1,0 +1,21 @@
+# assumed volumes, v2, 27 Nov 2026. Source: docs/workflow-definitions.md (v2). Not measured.
+name: W4-portfolio-review-cached
+description: >-
+  W4 Portfolio review agent, cached (default): pre-market review for a 50-fund, 3,000-holding manager. Low = lighter aggregate review, 8 turns; central = aggregate first, 15 turns; high = fund-by-fund, 50 sub-reviews plus synthesis.
+volumes_label: assumed volumes, v2, 27 Nov 2026
+
+tokens_per_task:
+  input: {low: 2000, central: 5000, high: 20000}
+  output: {low: 3000, central: 5000, high: 80000}
+  reasoning: {low: 8000, central: 22000, high: 260000}
+  cache_read: {low: 111000, central: 448000, high: 2910000}
+  cache_write: {low: 19000, central: 45000, high: 470000}
+
+model:
+  band: frontier
+
+effort: high
+
+runs_per_month: 21
+runs_unit: firm
+notes: Assumed daily per firm; to be confirmed.

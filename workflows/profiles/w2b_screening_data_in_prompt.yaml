@@ -1,0 +1,21 @@
+# assumed volumes, v2, 27 Nov 2026. Source: docs/workflow-definitions.md (v2). Not measured.
+name: W2b-screening-data-in-prompt
+description: >-
+  W2b Screening / biggest movers, whole universe in the prompt (variant of W2a): 1 call, ~500k tokens central (low 1,500 companies, high 10,000).
+volumes_label: assumed volumes, v2, 27 Nov 2026
+
+tokens_per_task:
+  input: {low: 150000, central: 500000, high: 1000000}
+  output: {low: 600, central: 1000, high: 2000}
+  reasoning: {low: 1000, central: 3000, high: 10000}
+  cache_read: 0
+  cache_write: 0
+
+model:
+  band: mid
+
+effort: medium
+
+runs_per_month: 21
+runs_unit: user
+notes: Same runs as W2a; variant, not additional usage.

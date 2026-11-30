@@ -10,6 +10,8 @@ CSV: one row per profile, month, scenario and price view.
   price_view = median    central price case: the band's tier median model
   price_view = cheapest  low price case: the cheapest model meeting the band
   cost_per_task_{low,central,high}_volume: the profile's low / central / high token volumes at that view's prices.
+  runs_per_month_*, runs_unit: runs per month and what they are counted per (user, agent, firm, client); monthly_cost_*
+  is per that unit. volumes_label: how firm the token volumes are (e.g. "assumed volumes, v2, 27 Nov 2026").
   band_up_*: the same view one band up.
 Chart: one panel per price view, central volumes, shaded = low-high volumes (base scenario).
 """
@@ -33,7 +35,7 @@ from .cost import PRICE_TYPES, SCENARIOS, VIEWS, PriceCurves, cost, to_month
 from .profile import LEVELS, load_profiles
 
 ROOT = Path(__file__).resolve().parents[1]
-PALETTE = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6"]  # fixed order, as in build_curve
+PALETTE = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#a65628"]  # fixed order, as in build_curve
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 STYLE = {"base": "-", "fast": (0, (4, 2)), "slow": (0, (1, 2))}
 BAND_UP = (0, (6, 2, 1, 2))
@@ -53,12 +55,13 @@ def cost_table(profiles, curves: PriceCurves, months, scenarios=SCENARIOS) -> pd
                         continue
                     up = ((c["band_up"] or {}).get("views") or {}).get(view) or {}
                     rows.append({
-                        "profile": p.name, "example": p.example, "band": c["band"], "effort": p.effort,
+                        "profile": p.name, "example": p.example, "volumes_label": p.volumes_label, "runs_unit": p.runs_unit, "band": c["band"], "effort": p.effort,
                         "month": c["month"], "months_ahead": (m.year - curves.anchor.year) * 12 + m.month - curves.anchor.month,
                         "scenario": sc, "period": c["period"],
                         "price_view": view, "price_case": v["price_case"], "price_view_label": v["label"], "basis": v["basis"],
                         **{f"price_{t}": v["prices_per_mtok"][t] for t in PRICE_TYPES},
                         **{f"cost_per_task_{lv}_volume": v["cost_per_task"][lv] for lv in LEVELS},
+                        **{f"runs_per_month_{lv}": None if p.runs_per_month is None else p.runs_per_month[lv] for lv in LEVELS},
                         **{f"monthly_cost_{lv}_volume": (v["monthly_cost"] or {}).get(lv) for lv in LEVELS},
                         "band_up": (c["band_up"] or {}).get("band") if up else None, "band_up_basis": up.get("basis"),
                         **{f"band_up_cost_per_task_{lv}_volume": (up.get("cost_per_task") or {}).get(lv) for lv in LEVELS},
@@ -71,7 +74,7 @@ def chart(df: pd.DataFrame, path: Path):
     d = df.assign(month=pd.to_datetime(df.month))
     names = list(dict.fromkeys(d.profile))
     color = {n: PALETTE[i] if i < len(PALETTE) else INK2 for i, n in enumerate(names)}  # 8th+ profile: grey; split the folder
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5.4), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(13, 6.4), sharey=True)
     for ax, view in zip(axes, VIEW_ORDER):
         dv = d[d.price_view == view]
         for name in names:
@@ -102,15 +105,22 @@ def chart(df: pd.DataFrame, path: Path):
     axes[0].set_ylabel("USD per task, central token volumes (log)", color=INK2, fontsize=9)
     ex = d.groupby("profile").example.first()
     band = d.groupby("profile").band.first()
+    lab = d.groupby("profile").volumes_label.first()
+    unit = d.groupby("profile").runs_unit.first()
+    runs = d.groupby("profile").runs_per_month_central.first()
     handles = [Line2D([], [], color=color[n], lw=2, label=f"{n}" + (f" (band {band[n]})" if isinstance(band[n], str) else "")
+                      + (f", {runs[n]:,.0f} runs/month per {unit[n]}" if pd.notna(runs[n]) and isinstance(unit[n], str) else "")
                       + (" - EXAMPLE, made-up volumes" if ex[n] else "")) for n in names]
     sc_label = {"slow": "slow scenario (no change; under base where base is flat)"}
     handles += [Line2D([], [], color=INK2, lw=2, ls=STYLE[sc], label=sc_label.get(sc, f"{sc} scenario")) for sc in d.scenario.unique()]
     handles += [plt.Rectangle((0, 0), 1, 1, color=INK2, alpha=0.15, label="low-high token volumes (base)")]
     if d.band_up_cost_per_task_central_volume.notna().any():
         handles += [Line2D([], [], color=INK2, lw=1, ls=BAND_UP, label="same price view, one band up (base)")]
-    fig.legend(handles=handles, frameon=False, fontsize=8.5, labelcolor=INK2, loc="lower center", ncol=3)
-    fig.tight_layout(rect=(0, 0.1, 1, 1))
+    fig.legend(handles=handles, frameon=False, fontsize=8, labelcolor=INK2, loc="lower center", ncol=3)
+    labels = sorted({x for x in lab.dropna()})
+    if labels:
+        fig.suptitle("Token volumes: " + "; ".join(labels), x=0.01, ha="left", fontsize=11, color=INK, fontweight="bold")
+    fig.tight_layout(rect=(0, 0.16, 1, 0.95 if labels else 1))
     fig.savefig(path, dpi=150)
     plt.close(fig)
 

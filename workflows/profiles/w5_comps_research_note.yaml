@@ -1,0 +1,21 @@
+# assumed volumes, v2, 27 Nov 2026. Source: docs/workflow-definitions.md (v2). Not measured.
+name: W5-comps-research-note
+description: >-
+  W5 Comps table / research note draft: target plus 8 peers, filing and transcript excerpts, 1-2 page note; ~6 turns central.
+volumes_label: assumed volumes, v2, 27 Nov 2026
+
+tokens_per_task:
+  input: {low: 2000, central: 3000, high: 10000}
+  output: {low: 1500, central: 3300, high: 8000}
+  reasoning: {low: 1000, central: 4000, high: 15000}
+  cache_read: {low: 20000, central: 55000, high: 250000}
+  cache_write: {low: 8000, central: 16000, high: 50000}
+
+model:
+  band: mid
+
+effort: medium
+
+runs_per_month: 50
+runs_unit: agent
+notes: About 50 per agent per month (a human analyst does about 8).

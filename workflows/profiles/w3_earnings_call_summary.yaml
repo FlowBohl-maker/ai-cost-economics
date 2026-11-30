@@ -1,0 +1,21 @@
+# assumed volumes, v2, 27 Nov 2026. Source: docs/workflow-definitions.md (v2). Not measured.
+name: W3-earnings-call-summary
+description: >-
+  W3 Earnings call summary: one transcript (8-20k tokens) into key points, guidance changes and risks. 1 call.
+volumes_label: assumed volumes, v2, 27 Nov 2026
+
+tokens_per_task:
+  input: {low: 9000, central: 13000, high: 22000}
+  output: {low: 600, central: 1200, high: 3000}
+  reasoning: {low: 0, central: 1000, high: 5000}
+  cache_read: 0
+  cache_write: 0
+
+model:
+  band: small
+
+effort: low
+
+runs_per_month: {low: 5, central: 10, high: 40}
+runs_unit: analyst or agent
+notes: About 10 per analyst or agent per month.

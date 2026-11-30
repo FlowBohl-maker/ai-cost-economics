@@ -1,6 +1,6 @@
 """Workflow profiles: assumed token volumes per task, kept separate from the token price curve.
 
-A profile is one YAML file (see workflows/profiles/example_placeholder.yaml and the README):
+A profile is one YAML file (see workflows/profiles/ and the README):
 
   name: str                         required, unique
   description: str                  required
@@ -17,6 +17,9 @@ A profile is one YAML file (see workflows/profiles/example_placeholder.yaml and 
     tier: <curve tier>              a curve_v4 tier: eci>=120 ... eci>=160, mid, frontier (tier median for mid/frontier)
   effort: none | low | medium | high   optional label (default none); the token volumes should match it
   runs_per_month: N or {low, central, high}   optional; adds monthly cost
+  runs_unit: str                    optional; what runs_per_month counts per month: user, agent, firm, client ...
+  volumes_label: str                optional; how firm the token volumes are, e.g. "assumed volumes, v2, 27 Nov 2026";
+                                    shown in the CSV and the chart
   notes, calibration: free-form     optional, ignored by the cost model
 """
 
@@ -35,7 +38,7 @@ MODEL_KEYS = ("band", "min_eci", "tier")
 REQUIRED_TOKENS = ("input", "output")
 LEVELS = ("low", "central", "high")
 EFFORTS = ("none", "low", "medium", "high")
-ALLOWED_KEYS = {"name", "description", "example", "tokens_per_task", "model", "effort", "runs_per_month", "notes", "calibration"}
+ALLOWED_KEYS = {"name", "description", "example", "tokens_per_task", "model", "effort", "runs_per_month", "runs_unit", "volumes_label", "notes", "calibration"}
 
 
 class ProfileError(ValueError):
@@ -88,6 +91,8 @@ class Profile:
     min_eci: float | None = None
     effort: str = "none"
     runs_per_month: Range | None = None
+    runs_unit: str | None = None
+    volumes_label: str | None = None
     example: bool = False
     source: str | None = field(default=None, compare=False)
 
@@ -131,11 +136,18 @@ def parse_profile(d: dict, source: str | None = None) -> Profile:
     if effort not in EFFORTS:
         raise ProfileError(f"{where}: effort must be one of {', '.join(EFFORTS)}")
     runs = Range.parse(d["runs_per_month"], f"{where}: runs_per_month") if d.get("runs_per_month") is not None else None
+    unit, label = d.get("runs_unit"), d.get("volumes_label")
+    for k, v in (("runs_unit", unit), ("volumes_label", label)):
+        if v is not None and (not isinstance(v, str) or not v.strip()):
+            raise ProfileError(f"{where}: '{k}' must be a non-empty string")
+    if unit is not None and runs is None:
+        raise ProfileError(f"{where}: 'runs_unit' needs 'runs_per_month'")
     if min_eci is not None:
         for w in load_bands().edge_warnings(float(min_eci)):
             warnings.warn(f"{where}: {w}", EdgeWarning, stacklevel=2)
     return Profile(name=d["name"].strip(), description=d["description"].strip(), tokens=tokens, band=band, tier=tier,
                    min_eci=None if min_eci is None else float(min_eci), effort=effort, runs_per_month=runs,
+                   runs_unit=unit.strip() if unit else None, volumes_label=label.strip() if label else None,
                    example=bool(d.get("example", False)), source=source)
 
 

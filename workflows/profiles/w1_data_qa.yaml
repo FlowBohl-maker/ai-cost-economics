@@ -1,0 +1,21 @@
+# assumed volumes, v2, 27 Nov 2026. Source: docs/workflow-definitions.md (v2). Not measured.
+name: W1-data-qa
+description: >-
+  W1 Data Q&A: a short factual question; the model calls 1-2 data tools and answers in a short paragraph or table. Tool-calling.
+volumes_label: assumed volumes, v2, 27 Nov 2026
+
+tokens_per_task:
+  input: {low: 1500, central: 2500, high: 6000}
+  output: {low: 200, central: 400, high: 1000}
+  reasoning: {low: 0, central: 500, high: 3000}
+  cache_read: {low: 6000, central: 11000, high: 30000}
+  cache_write: {low: 0, central: 0, high: 10000}
+
+model:
+  band: small
+
+effort: low
+
+runs_per_month: {low: 105, central: 150, high: 210}
+runs_unit: user
+notes: 5-10 questions a day per user.

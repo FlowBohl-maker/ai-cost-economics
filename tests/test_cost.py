@@ -322,11 +322,23 @@ def v4() -> PriceCurves:
 
 @pytest.fixture(scope="module")
 def example():
-    return load_profile(ROOT / "workflows" / "profiles" / "example_placeholder.yaml")
+    return load_profile(ROOT / "workflows" / "profiles" / "w5_comps_research_note.yaml")
+
+
+def test_shipped_profiles_are_labelled():
+    ps = load_profiles(ROOT / "workflows" / "profiles")
+    assert len(ps) == 8
+    for p in ps:
+        assert p.volumes_label == "assumed volumes, v2, 27 Nov 2026", p.name
+        assert p.runs_per_month is not None and p.runs_unit, p.name
+
+
+def test_runs_unit_needs_runs():
+    with pytest.raises(ProfileError, match="runs_unit"):
+        profile(runs_unit="user")
 
 
 def test_example_profile_against_v4(v4, example):
-    assert example.example, "the placeholder profile must stay marked as an example"
     assert example.band == "mid"
     edge = load_bands().get("mid").min_eci
     cap = v4.capability

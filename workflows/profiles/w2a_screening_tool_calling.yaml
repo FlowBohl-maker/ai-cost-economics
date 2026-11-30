@@ -1,0 +1,21 @@
+# assumed volumes, v2, 27 Nov 2026. Source: docs/workflow-definitions.md (v2). Not measured.
+name: W2a-screening-tool-calling
+description: >-
+  W2a Screening / biggest movers, tool-calling (default): 5,000 companies x 20 fields, 3-4 criteria; 3 calls, the tool returns the top 50 rows (~5k tokens). One task = one screen.
+volumes_label: assumed volumes, v2, 27 Nov 2026
+
+tokens_per_task:
+  input: {low: 8000, central: 16000, high: 40000}
+  output: {low: 600, central: 1100, high: 2500}
+  reasoning: {low: 1000, central: 3000, high: 10000}
+  cache_read: {low: 12000, central: 18000, high: 40000}
+  cache_write: {low: 0, central: 0, high: 10000}
+
+model:
+  band: mid
+
+effort: medium
+
+runs_per_month: 21
+runs_unit: user
+notes: About one screen per working day per user.

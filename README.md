@@ -223,11 +223,22 @@ This writes `profile_costs.csv` and `profile_costs.png`.
     `median` (central price case) or `cheapest` (low price case).
   - `cost_per_task_{low,central,high}_volume` and `monthly_cost_*_volume` give the profile's token
     volumes at that view's prices.
+  - `runs_per_month_{low,central,high}` and `runs_unit` give the runs per month and what they are
+    counted per (user, agent, firm, client). `monthly_cost_*` is per that unit.
+  - `volumes_label` says how firm the token volumes are (for the shipped profiles: "assumed volumes, v2,
+    27 Nov 2026").
   - `band_up_*` gives the same view one band up.
   - `notes` and `warnings` explain a missing view and flag a threshold near a band edge.
-- **Chart:** one panel per price view, titled with the view.
+- **Chart:** one panel per price view, titled with the view. The volumes label is in the chart title,
+  and the legend shows each profile's runs per month and unit.
 The months default to today through +36 months; earlier months are priced from the curve's history.
-Output goes to `reports/workflows/` by default. That folder is git-ignored until real profiles exist.
+Output goes to `reports/workflows/` by default, and the CSV and chart are committed.
+
+The eight profiles in `workflows/profiles/` come from [`docs/workflow-definitions.md`](docs/workflow-definitions.md)
+(v2): W1 data Q&A, W2a / W2b screening (tool-calling / data in prompt), W3 earnings call summary, W4 portfolio
+review (cached / no cache), W5 comps and research note, W6 monitoring check. All volumes are **assumed, not
+measured** ("assumed volumes, v2, 27 Nov 2026"). At central volumes and the tier-median price, today's cost per
+task and per month match the summary table in that doc to within 5% (the doc rounds).
 
 ### Capability bands and the two price views
 
@@ -280,6 +291,8 @@ model:                            # exactly one of:
   # tier: mid                     #   or a curve tier: eci>=120 ... eci>=160, mid, frontier
 effort: medium                    # none | low | medium | high (a label: the volumes should match it)
 runs_per_month: {low: 500, central: 2000, high: 5000}  # optional; adds monthly cost
+runs_unit: user                   # optional; what runs_per_month is counted per: user, agent, firm, client ...
+volumes_label: "assumed volumes, v2, 27 Nov 2026"      # optional; shown in the CSV and the chart
 ```
 
 - **Writing a value.** Any volume can be one number (low = central = high) or `{low, central, high}`.
@@ -292,9 +305,9 @@ runs_per_month: {low: 500, central: 2000, high: 5000}  # optional; adds monthly 
   small changes to the threshold can change the price a lot (for example, ECI ≥ 160 costs $0.20 blended
   and ≥ 161 costs $2.00).
 - **One effort per profile.** For a workflow run at two effort levels, write two profiles.
-- **Example profile.**
-  [`workflows/profiles/example_placeholder.yaml`](workflows/profiles/example_placeholder.yaml) is a
-  placeholder with **made-up volumes**. It shows the format and is not an estimate of anything.
+- **Runs unit.** `runs_unit` says what `runs_per_month` counts per month. It needs `runs_per_month`.
+- **Volumes label.** `volumes_label` states how firm the volumes are. Every shipped profile carries
+  "assumed volumes, v2, 27 Nov 2026". Use `example: true` for made-up format demos.
 
 ### Cost function
 
@@ -302,7 +315,7 @@ runs_per_month: {low: 500, central: 2000, high: 5000}  # optional; adds monthly 
 from workflows.cost import cost
 from workflows.profile import load_profile
 
-c = cost(load_profile("workflows/profiles/example_placeholder.yaml"), "2027-06", "base")
+c = cost(load_profile("workflows/profiles/w1_data_qa.yaml"), "2027-06", "base")
 v = c["views"]["median"]     # central price case; c["views"]["cheapest"] is the low price case
 v["label"], v["basis"]       # "tier median model", "band mid: median of tier mid"
 v["cost_per_task"]           # {"low": ..., "central": ..., "high": ...} token volumes, in USD

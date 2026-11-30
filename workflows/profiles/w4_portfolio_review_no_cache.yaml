@@ -1,0 +1,21 @@
+# assumed volumes, v2, 27 Nov 2026. Source: docs/workflow-definitions.md (v2). Not measured.
+name: W4-portfolio-review-no-cache
+description: >-
+  W4 Portfolio review agent, no caching (variant of W4 cached): same task, whole context re-sent uncached on every turn.
+volumes_label: assumed volumes, v2, 27 Nov 2026
+
+tokens_per_task:
+  input: {low: 132000, central: 498000, high: 3400000}
+  output: {low: 3000, central: 5000, high: 80000}
+  reasoning: {low: 8000, central: 22000, high: 260000}
+  cache_read: 0
+  cache_write: 0
+
+model:
+  band: frontier
+
+effort: high
+
+runs_per_month: 21
+runs_unit: firm
+notes: Same runs as W4 cached; variant, not additional usage.
