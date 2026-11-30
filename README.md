@@ -240,6 +240,17 @@ review (cached / no cache), W5 comps and research note, W6 monitoring check. All
 measured** ("assumed volumes, v2, 27 Nov 2026"). At central volumes and the tier-median price, today's cost per
 task and per month match the summary table in that doc to within 5% (the doc rounds).
 
+### Forward view
+
+```bash
+uv run python -m workflows.forward_view
+```
+
+Costs every profile for months 0-36, every scenario and both price views, and writes
+`reports/workflows/forward_view.md` (method, summary tables at months 0, 12, 24 and 36, the routing gap
+between the two price views, charts and limitations) plus `forward_view.csv`, `forward_summary.csv`,
+`routing_gap.csv` and three charts. Every output carries the "assumed volumes, v2, 27 Nov 2026" label.
+
 ### Capability bands and the two price views
 
 Profiles should choose a **capability band**. The band edges and each band's median tier are defined
