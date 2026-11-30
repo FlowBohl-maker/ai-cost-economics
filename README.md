@@ -126,6 +126,7 @@ includes it.
 uv run python scripts/build_curve.py              # v3 (default): tiers, base cases, blended curve
 uv run python scripts/build_curve.py --version v2 # or v0, v1; earlier versions still reproduce
 uv run python scripts/build_curve_v4.py           # v4: v3 split by token type, plus the capability lookup
+uv run python scripts/build_curve_v5.py           # v5: band-specific rates for the cheapest view (after v4)
 ```
 
 Reads `price_history.parquet`, `prices.parquet`, `model_map.csv` and `models.csv`. Builds a monthly
@@ -207,6 +208,28 @@ Details and before/after numbers are in [`reports/curve_v4.md`](reports/curve_v4
 | `data/curves/capability_v4.csv` | Capability lookup: `month`, `eci_min`, `scenario` (`history` for past months), cheapest `model`, prices per type, `rate_from`. |
 | `reports/curve_v4.md`, `curve_v4_capability.png`, `curve_v4_results.json` | Method, checks, judgement calls, chart. |
 
+### Curve v5: a decline rate per band for the cheapest view
+
+v4 rolls the cheapest model for every workflow band forward at one rate (÷1.29 a year, from the ECI ≥ 160 band).
+v5 measures each band's own rate from history. It compares the cheapest price at the ECI level that defined the band
+12 and 24 months earlier with the cheapest price at that level then, using the same price rules as v4. Over the last
+12 anchor months, frontier-level capability got cheaper about ÷9 a year (range ÷2.9 to ÷18), and small and mid about
+÷2 a year. Both rates are faster than v4's. v5 gives each band its own rate.
+
+No band falls below the floor, the price of ECI ≥ 139 (today gpt-5-nano, $0.1375 blended). The history shows prices
+falling to that floor, not through it. In base, small and mid reach the floor by month 7 and frontier by month 15.
+
+Only the capability lookup changes. `curve_v5.csv` and `tier_history_v5.csv` are copies of v4's, and v4's files are
+untouched. Method, results, data limits and judgement calls are in
+[`reports/curve_v5_band_rates.md`](reports/curve_v5_band_rates.md).
+
+| file | content |
+|---|---|
+| `data/curves/capability_v5.csv` | v4's lookup with band-specific forward rates; adds `blended_unfloored`, `floored`, `from_higher_threshold`. |
+| `data/curves/curve_v5.json` | Each band's annual factors per scenario and the rules. |
+| `data/curves/curve_v5.csv`, `tier_history_v5.csv` | Copies of v4's, so `PriceCurves.load(version="v5")` loads one set. |
+| `reports/curve_v5_band_rates.md`, `.csv`, `.png`, `curve_v5_results.json` | Report, every estimate, chart, summaries and sensitivities. |
+
 ## Workflow layer: token profiles
 
 A **profile** describes one workflow as token volumes per task. Price data stays in the curve;
@@ -243,7 +266,8 @@ task and per month match the summary table in that doc to within 5% (the doc rou
 ### Forward view
 
 ```bash
-uv run python -m workflows.forward_view
+uv run python -m workflows.forward_view                  # curve_v4 -> reports/workflows/
+uv run python -m workflows.forward_view --version v5     # curve_v5 -> reports/workflows/v5/
 ```
 
 Costs every profile for months 0-36, every scenario and both price views, and writes

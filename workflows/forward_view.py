@@ -1,6 +1,7 @@
-"""Forward view of workflow costs: every profile, months 0-36, every curve_v4 scenario, both price views.
+"""Forward view of workflow costs: every profile, months 0-36, every curve scenario, both price views.
 
-  uv run python -m workflows.forward_view                  # workflows/profiles -> reports/workflows/
+  uv run python -m workflows.forward_view                  # workflows/profiles -> reports/workflows/ (curve_v4)
+  uv run python -m workflows.forward_view --version v5     # curve_v5 -> reports/workflows/v5/
   uv run python -m workflows.forward_view --out out/
 
 Writes to <out> (default reports/workflows/):
@@ -19,6 +20,8 @@ is the unit of every monthly figure.
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import sys
 from pathlib import Path
 
@@ -214,7 +217,71 @@ def summary_tables(sm: pd.DataFrame):
     return t1, t2
 
 
-def write_md(path: Path, df, sm, gap, fl, curves, label):
+def _version_text(version: str, band_rates: dict | None, df, sm, fl, curves, path: Path) -> dict:
+    """Text that differs between curve versions. Empty strings keep the v4 wording."""
+    if not band_rates:
+        return {"scenarios": "For the cheapest-model view, base falls at the rate of the model that is cheapest today, "
+                             "slow does not move, and fast falls faster.", "cheapest": "", "gap": "", "limitation3": ""}
+    rep = Path(os.path.relpath(ROOT / "reports" / f"curve_{version}_band_rates.md", path.parent)).as_posix()
+    div = lambda f: "no change" if f >= 1 - 1e-9 else f"÷{1 / f:.1f}"
+    order = list(band_rates)
+    base = ", ".join(f"{b} {div(r['scenario_annual_factors']['base'])}" for b, r in band_rates.items())
+    cap = curves.capability
+    edge = {b: int(r["eci_from"]) for b, r in band_rates.items()}
+    floor_eci = min(edge.values()) - 1
+    fl0 = cap[(cap.eci_min == floor_eci) & (cap.scenario == "base") & (cap.months_ahead == 0)].iloc[0]
+    reach = {}
+    for b, e in edge.items():
+        s = cap[(cap.eci_min == e) & (cap.scenario == "base") & (cap.months_ahead >= 0)]
+        f = s[s.floored] if "floored" in s else s.iloc[0:0]
+        reach[b] = int(f.months_ahead.min()) if len(f) else None
+    bandmap = df.groupby("profile").band.first()
+    s36 = sm.assign(band=sm.profile.map(bandmap))
+    s36 = s36[s36.price_view == "cheapest"]
+    by_band = lambda sc: "; ".join(f"{b} {span(s36[(s36.scenario == sc) & (s36.band == b)].change_pct_m36)}"
+                                   for b in order if b in set(s36.band))
+    reached = ", ".join(f"{b} by month {m}" for b, m in reach.items() if m is not None)
+    flb = fl.assign(band=fl.profile.map(bandmap))
+    growth = "; ".join(f"{b} {flb[flb.band == b].ratio_growth.min():.2f}x" + (
+        "" if round(flb[flb.band == b].ratio_growth.min(), 2) == round(flb[flb.band == b].ratio_growth.max(), 2)
+        else f" to {flb[flb.band == b].ratio_growth.max():.2f}x") for b in order if b in set(flb.band))
+    flagged = flb[flb.flag]
+    why = []
+    for (lg, wd), g in flb[~flb.flag].groupby(["large", "widening"]):
+        names = ", ".join(f"{r.profile} ({r.ratio_m0:.1f}x -> {r.ratio_m36:.1f}x)" for r in g.itertuples())
+        reason = (f"large but not widening (the ratio grows less than {WIDEN:g}x)" if lg and not wd else
+                  f"widening but under {LARGE_RATIO:g}x at month 0" if wd else "neither large nor widening")
+        why.append(f"{reason}: {names}")
+    unflag = "; ".join(why) or "none"
+    return {
+        "scenarios": (f"For the cheapest-model view, each band falls at its own rate, measured from history in "
+                      f"[`curve_{version}_band_rates.md`]({rep}). Base: {base} a year. Fast: the fastest 12-month decline "
+                      f"measured for the band. Slow: no change. No band's price falls below the cheapest model just under "
+                      f"the small band (ECI >= {floor_eci}, today {fl0.model.split('/')[-1]} at ${fl0.blended:.4g} blended, "
+                      f"which follows its v4 path), and no threshold costs more than a higher one."),
+        "cheapest": (f"- **The cheapest-model view falls, at a rate set by the band.** Change at month 36, base: {by_band('base')}. "
+                     f"Fast: {by_band('fast')}. Slow: {by_band('slow')}. In base the bands reach the floor price {reached}, "
+                     f"after which every band's cheapest model has the same blended price per token and the cheapest view stops "
+                     f"falling. Every workflow in a band changes by the same percentage."),
+        "gap": (f"- **The routing gap widens for every workflow in base**, because the median view is flat and the cheapest "
+                f"view falls. How much depends on the band: at month 36 the median / cheapest ratio is {growth} its "
+                f"month-0 value. Flagged (large and widening): {', '.join(flagged.profile) or 'none'}. Not flagged: "
+                f"{unflag}. Ratios are median / cheapest, month 0 -> 36. With band-specific rates the flag no longer "
+                f"marks the widest gaps: the frontier workflows' ratio grows most but starts under {LARGE_RATIO:g}x, and "
+                f"the small and mid ratios grow just under the {WIDEN:g}x widening threshold, all of it in the first "
+                f"months, before the floor."),
+        "limitation3": (f"3. **The cheapest view is a lookup of one model, at its band's rate.** It is today's cheapest "
+                        f"qualifying model, rolled forward at the band's measured rate and held at the floor price once it "
+                        f"gets there ([`curve_{version}_band_rates.md`]({rep})). The rates rest on 12 overlapping 12-month "
+                        f"comparisons and 4 to 10 models per band. The frontier rate comes from a year in which the best "
+                        f"model's ECI rose about 18 points; if the frontier moves more slowly, frontier-level capability "
+                        f"will get cheaper more slowly. If a cheaper model arrives or that one is withdrawn, the path breaks. "
+                        f"A band edge close to a model's ECI makes the price jump (see the edge warnings in "
+                        f"`reports/curve_v4.md`)."),
+    }
+
+
+def write_md(path: Path, df, sm, gap, fl, curves, label, version: str = "v4", band_rates: dict | None = None):
     t1, t2 = summary_tables(sm)
     g = gap[gap.months_ahead.isin(CHECKPOINTS)]
     base = g[g.scenario == "base"]
@@ -253,17 +320,20 @@ def write_md(path: Path, df, sm, gap, fl, curves, label):
         r = curves.curve[(curves.curve.tier == tier) & (curves.curve.scenario == "base") & (curves.curve.months_ahead == 0)].iloc[0]
         prices.append([tier, f"${r.input:.2f}", f"${r.output:.2f}", f"${r.cache_read:.2f}", f"${r.cache_write:.3f}"])
     price_tbl = table(["Tier (median model)", "Input", "Output", "Cache read", "Cache write"], prices)
+    doc = Path(os.path.relpath(ROOT / "docs" / "workflow-definitions.md", path.parent)).as_posix()
+    cmd = "uv run python -m workflows.forward_view" + ("" if version == "v4" else f" --version {version}")
+    v = _version_text(version, band_rates, df, sm, fl, curves, path)
     text = f"""# Forward view of workflow costs
 
-**Token volumes: {label}.** Every cost below is token volumes the doc [`workflow-definitions.md`](../../docs/workflow-definitions.md) assumes, priced with the curve_v4 price forecast. None of the volumes is measured. Treat the dollar levels as illustrative and the *shape* (how costs move, and the gap between price views) as the result.
+**Token volumes: {label}.** Every cost below is token volumes the doc [`workflow-definitions.md`]({doc}) assumes, priced with the curve_{version} price forecast. None of the volumes is measured. Treat the dollar levels as illustrative and the *shape* (how costs move, and the gap between price views) as the result.
 
-Months {a0} (month 0, today's prices) to {a36} (month 36). Generated by `uv run python -m workflows.forward_view`.
+Months {a0} (month 0, today's prices) to {a36} (month 36). Generated by `{cmd}`.
 
 ## Method
 
 - **Cost per task** = the profile's central token volumes (uncached input, cache read, cache write, output, reasoning) x the price per 1M tokens for that token type, month, scenario and price view. Reasoning is priced at the output rate.
 - **Cost per month** = cost per task x central runs per month. The unit of a monthly figure is the profile's `runs_unit`, and the tables say which: per user, per analyst or agent, per firm, per agent or per client. Monthly figures are **not** comparable across workflows, because each is per a different unit.
-- **Scenarios.** `base`, `fast` and `slow` are curve_v4's own forward scenarios. For the three median tiers, base and slow are flat (v3 finds no significant trend in a tier defined relative to the best model); fast falls at the tier's fast rate. For the cheapest-model view, base falls at the rate of the model that is cheapest today, slow does not move, and fast falls faster.
+- **Scenarios.** `base`, `fast` and `slow` are curve_{version}'s own forward scenarios. For the three median tiers, base and slow are flat (v3 finds no significant trend in a tier defined relative to the best model); fast falls at the tier's fast rate. {v['scenarios']}
 - **Price views.**
   - *Tier median:* the median model of the band's tier (small, mid or frontier), with every token type from the same model(s). This is the central price case.
   - *Cheapest:* the cheapest model whose Epoch ECI meets the band's lower edge, month by month. This is the low price case.
@@ -279,8 +349,8 @@ Data files: [`forward_view.csv`](forward_view.csv) (every month), [`forward_summ
 ## Findings
 
 - **The tier-median view barely moves in base.** Base is flat for small, mid and frontier, so every workflow's median-view cost is unchanged over 36 months (largest base change {med_fall:.0f}%). Declines show up only in the fast scenario ({span(fast_med)} at month 36).
-- **The cheapest-model view falls.** At month 36: base {span(cheap_base)}; fast {span(fast_cheap)}; slow {span(slow_cheap)}. The percentage is the same for every workflow, because the cheapest-model path for every band falls at one rate (see limitation 3), so differences between workflows are in levels, not in trends.
-- **The routing gap widens for every workflow in base**, because one view is flat and the other falls: the median / cheapest ratio is {fl.ratio_growth.mean():.1f}x its month-0 value in all eight. So "widening" does not separate workflows; "large" does. Flagged (large and widening): {flag_names}. Not flagged: {unflag_names} (the median is under {LARGE_RATIO:g}x the cheapest at month 0, but the ratio still doubles, to about {fl[~fl.flag].ratio_m36.min():.0f}x).
+{v['cheapest'] or f"- **The cheapest-model view falls.** At month 36: base {span(cheap_base)}; fast {span(fast_cheap)}; slow {span(slow_cheap)}. The percentage is the same for every workflow, because the cheapest-model path for every band falls at one rate (see limitation 3), so differences between workflows are in levels, not in trends."}
+{v['gap'] or f'- **The routing gap widens for every workflow in base**, because one view is flat and the other falls: the median / cheapest ratio is {fl.ratio_growth.mean():.1f}x its month-0 value in all eight. So "widening" does not separate workflows; "large" does. Flagged (large and widening): {flag_names}. Not flagged: {unflag_names} (the median is under {LARGE_RATIO:g}x the cheapest at month 0, but the ratio still doubles, to about {fl[~fl.flag].ratio_m36.min():.0f}x).'}
 - **Gap by band at month 0:** {band_ratio}. The mid band has the widest gap.
 - **Material in dollars.** Per-task gaps are small in absolute terms for most workflows. At month 36 the base gap per month is at least $10 per unit for: {material}. The rest are below that.
 - **Largest monthly gap at month 36:** {big.profile}, {money(big.gap_month_m36)} per {big.runs_unit} per month in base.
@@ -321,7 +391,7 @@ Cost per month, in the unit shown on each panel title.
 
 1. **Assumed volumes.** Every token volume comes from an unreviewed draft ({label}). Levels, monthly totals and the ranking of workflows by cost all move with those assumptions. Percentage changes and the median / cheapest ratios depend mostly on the token mix and the price curve, not on the absolute volumes, so they are the more robust outputs.
 2. **Few models per tier, so the median is lumpy.** A median tier is the average of one or two median models: small's is `moonshotai/kimi-k2-thinking` and `qwen/qwen-3-8-27b`; mid's and frontier's are three and four named models (Nov 2026, `median_models` in `tier_history_v4.csv`). A single repricing or a model entering or leaving the tier moves the whole tier. The flat base median is a modelling choice (no trend found), not a forecast that prices will not fall.
-3. **The cheapest view is a lookup of one model, at one rate.** It is today's cheapest qualifying model, rolled forward at one rate. Every band uses the same rate here (the ECI >= 160 judgement in `reports/curve_v4.md`, a smooth fall of about 1.29x a year), which is why every workflow's cheapest-view change is identical and the widening of the gap is a property of the curve, not of a workflow. If a cheaper model arrives or that one is withdrawn, the path breaks. A band edge close to a model's ECI makes the price jump (see the edge warnings in `reports/curve_v4.md`).
+{v['limitation3'] or '''3. **The cheapest view is a lookup of one model, at one rate.** It is today's cheapest qualifying model, rolled forward at one rate. Every band uses the same rate here (the ECI >= 160 judgement in `reports/curve_v4.md`, a smooth fall of about 1.29x a year), which is why every workflow's cheapest-view change is identical and the widening of the gap is a property of the curve, not of a workflow. If a cheaper model arrives or that one is withdrawn, the path breaks. A band edge close to a model's ECI makes the price jump (see the edge warnings in `reports/curve_v4.md`).'''}
 4. **Small-tier cache price quirk.** One of the two small median models (Kimi K2 Thinking) lists no cache price at its reference provider, so its cache reads are priced at its input price. That makes the small tier's cache read $0.32 against $0.50 input (64%), where mid is $0.20 against $2.00 (10%) and frontier $0.35 against $4.50 (8%). Cache-heavy small-band workflows (W1, W6) therefore look less cache-discounted than they would on a model that lists a cache price. W3 has no cache tokens and is not affected.
 5. **One rate for all token types.** The forward curve moves input, output, cache read and cache write at the same annual rate per tier. If caching gets cheaper faster than input, cache-heavy workflows (W4 cached, W5, W1) are overstated.
 6. **No batch discounts.** Prices are standard on-demand list prices. Batch APIs (commonly about half price for work that can wait) would lower any workflow that can wait (W3 and W6 most plausibly); flex and priority tiers are not modelled either.
@@ -334,10 +404,15 @@ Cost per month, in the unit shown on each panel title.
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("folder", nargs="?", default=str(ROOT / "workflows" / "profiles"))
-    ap.add_argument("--out", default=str(ROOT / "reports" / "workflows"))
+    ap.add_argument("--version", default="v4", help="curve version to price with (v4 or v5)")
+    ap.add_argument("--out", default=None, help="output folder (default reports/workflows/, or reports/workflows/<version>/ for v5)")
     ap.add_argument("--curves", default=str(ROOT / "data" / "curves"))
     a = ap.parse_args(argv)
-    curves = PriceCurves.load(a.curves)
+    curves = PriceCurves.load(a.curves, version=a.version)
+    meta = Path(a.curves) / f"curve_{a.version}.json"
+    band_rates = json.loads(meta.read_text()).get("band_rates") if meta.exists() else None
+    if a.out is None:
+        a.out = str(ROOT / "reports" / "workflows" / ("" if a.version == "v4" else a.version))
     profiles = load_profiles(a.folder)
     if not profiles:
         raise SystemExit(f"no *.yaml profiles in {a.folder}")
@@ -356,7 +431,7 @@ def main(argv=None) -> int:
     small_multiples(df, "cost_per_task", "USD per task, central volumes (log)", "Cost per task, months 0-36", label, out / "forward_view_task.png")
     small_multiples(df, "cost_per_month", "USD per month, per runs unit (log)", "Cost per month, months 0-36", label, out / "forward_view_month.png")
     gap_chart(gap, label, out / "routing_gap.png")
-    write_md(out / "forward_view.md", df, sm, gap, fl, curves, label)
+    write_md(out / "forward_view.md", df, sm, gap, fl, curves, label, a.version, band_rates)
     print(fl.round(3).to_string(index=False))
     print(f"wrote forward_view.{{csv,md}}, forward_summary.csv, routing_gap.csv and 3 charts to {out}")
     return 0

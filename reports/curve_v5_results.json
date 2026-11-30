@@ -1,0 +1,895 @@
+{
+ "anchor_month": "2026-11",
+ "best_eci_today": 169.21,
+ "band_edges": {
+  "small": 140.0,
+  "mid": 154.0,
+  "frontier": 164.0
+ },
+ "gaps": {
+  "small": 29.210000000000008,
+  "mid": 15.210000000000008,
+  "frontier": 5.210000000000008
+ },
+ "min_start_models": 3,
+ "window_anchor_months": 12,
+ "summary": {
+  "frontier": {
+   "12m": {
+    "today": {
+     "level": 146.09,
+     "start_model": "openai/gpt-5",
+     "start_price": 3.4375,
+     "end_model": "anthropic/claude-haiku-5-5",
+     "end_price": 0.2,
+     "n_start": 6,
+     "n_end": 74,
+     "annual_factor": 0.05818181818181818,
+     "used": true
+    },
+    "n_anchors": 12,
+    "n_anchors_used": 8,
+    "n_models": 10,
+    "n_start_models_min": 3,
+    "central": 0.11038961038961036,
+    "fast_end": 0.054545454545454536,
+    "slow_end": 0.34545454545454546,
+    "all_anchors_central": 0.08428571428571427,
+    "thin": false
+   },
+   "24m": {
+    "today": {
+     "level": 130.06,
+     "start_model": "openai/o1-mini",
+     "start_price": 5.25,
+     "end_model": "openai/gpt-oss-20b",
+     "end_price": 0.0875,
+     "n_start": 2,
+     "n_end": 122,
+     "annual_factor": 0.12909944487358055,
+     "used": false
+    },
+    "n_anchors": 12,
+    "n_anchors_used": 2,
+    "n_models": 2,
+    "n_start_models_min": 4,
+    "central": 0.5773502691896258,
+    "fast_end": 0.5773502691896258,
+    "slow_end": 0.5773502691896258,
+    "all_anchors_central": 0.1834498464263357,
+    "thin": true
+   }
+  },
+  "mid": {
+   "12m": {
+    "today": {
+     "level": 136.09,
+     "start_model": "openai/gpt-5-nano",
+     "start_price": 0.13749999999999998,
+     "end_model": "openai/gpt-5-nano",
+     "end_price": 0.13749999999999998,
+     "n_start": 27,
+     "n_end": 110,
+     "annual_factor": 1.0,
+     "used": true
+    },
+    "n_anchors": 12,
+    "n_anchors_used": 12,
+    "n_models": 6,
+    "n_start_models_min": 4,
+    "central": 0.5,
+    "fast_end": 0.019444444444444445,
+    "slow_end": 1.0,
+    "all_anchors_central": 0.5,
+    "thin": false
+   },
+   "24m": {
+    "today": {
+     "level": 120.06,
+     "start_model": "openai/gpt-4o-mini",
+     "start_price": 0.26249999999999996,
+     "end_model": "openai/gpt-oss-20b",
+     "end_price": 0.0875,
+     "n_start": 7,
+     "n_end": 137,
+     "annual_factor": 0.5773502691896258,
+     "used": true
+    },
+    "n_anchors": 12,
+    "n_anchors_used": 9,
+    "n_models": 4,
+    "n_start_models_min": 3,
+    "central": 0.4183300132670378,
+    "fast_end": 0.1834498464263357,
+    "slow_end": 0.5773502691896258,
+    "all_anchors_central": 0.4183300132670378,
+    "thin": false
+   }
+  },
+  "small": {
+   "12m": {
+    "today": {
+     "level": 122.09,
+     "start_model": "openai/gpt-oss-20b",
+     "start_price": 0.0875,
+     "end_model": "openai/gpt-oss-20b",
+     "end_price": 0.0875,
+     "n_start": 49,
+     "n_end": 136,
+     "annual_factor": 1.0,
+     "used": true
+    },
+    "n_anchors": 12,
+    "n_anchors_used": 12,
+    "n_models": 4,
+    "n_start_models_min": 15,
+    "central": 0.5,
+    "fast_end": 0.33333333333333337,
+    "slow_end": 1.0,
+    "all_anchors_central": 0.5,
+    "thin": false
+   },
+   "24m": {
+    "today": {
+     "level": 106.06,
+     "start_model": "meta-llama/llama-3-1-8b",
+     "start_price": 0.09999999999999999,
+     "end_model": "openai/gpt-oss-20b",
+     "end_price": 0.0875,
+     "n_start": 15,
+     "n_end": 150,
+     "annual_factor": 0.9354143466934853,
+     "used": true
+    },
+    "n_anchors": 12,
+    "n_anchors_used": 9,
+    "n_models": 5,
+    "n_start_models_min": 3,
+    "central": 0.9354143466934853,
+    "fast_end": 0.1834498464263357,
+    "slow_end": 0.9354143466934853,
+    "all_anchors_central": 0.9354143466934853,
+    "thin": false
+   }
+  }
+ },
+ "sensitivity": {
+  "level_minus": {
+   "frontier": {
+    "12m": {
+     "today": {
+      "level": 144.09,
+      "start_model": "openai/gpt-5-mini",
+      "start_price": 0.6875,
+      "end_model": "anthropic/claude-haiku-5-5",
+      "end_price": 0.2,
+      "n_start": 9,
+      "n_end": 83,
+      "annual_factor": 0.29090909090909095,
+      "used": true
+     },
+     "n_anchors": 12,
+     "n_anchors_used": 10,
+     "n_models": 10,
+     "n_start_models_min": 3,
+     "central": 0.21363636363636362,
+     "fast_end": 0.04545454545454544,
+     "slow_end": 0.8585858585858585,
+     "all_anchors_central": 0.13636363636363633,
+     "thin": false
+    },
+    "24m": {
+     "today": {
+      "level": 128.06,
+      "start_model": "openai/o1-mini",
+      "start_price": 5.25,
+      "end_model": "openai/gpt-oss-20b",
+      "end_price": 0.0875,
+      "n_start": 2,
+      "n_end": 124,
+      "annual_factor": 0.12909944487358055,
+      "used": false
+     },
+     "n_anchors": 12,
+     "n_anchors_used": 7,
+     "n_models": 5,
+     "n_start_models_min": 3,
+     "central": 0.27288841145490766,
+     "fast_end": 0.12076147288491199,
+     "slow_end": 0.5773502691896258,
+     "all_anchors_central": 0.1834498464263357,
+     "thin": false
+    }
+   },
+   "mid": {
+    "12m": {
+     "today": {
+      "level": 134.09,
+      "start_model": "openai/gpt-oss-20b",
+      "start_price": 0.0875,
+      "end_model": "openai/gpt-oss-20b",
+      "end_price": 0.0875,
+      "n_start": 32,
+      "n_end": 116,
+      "annual_factor": 1.0,
+      "used": true
+     },
+     "n_anchors": 12,
+     "n_anchors_used": 12,
+     "n_models": 4,
+     "n_start_models_min": 7,
+     "central": 0.5,
+     "fast_end": 0.14583333333333334,
+     "slow_end": 1.0,
+     "all_anchors_central": 0.5,
+     "thin": false
+    },
+    "24m": {
+     "today": {
+      "level": 118.06,
+      "start_model": "openai/gpt-4o-mini",
+      "start_price": 0.26249999999999996,
+      "end_model": "openai/gpt-oss-20b",
+      "end_price": 0.0875,
+      "n_start": 9,
+      "n_end": 142,
+      "annual_factor": 0.5773502691896258,
+      "used": true
+     },
+     "n_anchors": 12,
+     "n_anchors_used": 9,
+     "n_models": 6,
+     "n_start_models_min": 3,
+     "central": 0.5773502691896258,
+     "fast_end": 0.1834498464263357,
+     "slow_end": 0.9354143466934853,
+     "all_anchors_central": 0.5773502691896258,
+     "thin": false
+    }
+   },
+   "small": {
+    "12m": {
+     "today": {
+      "level": 120.09,
+      "start_model": "openai/gpt-oss-20b",
+      "start_price": 0.0875,
+      "end_model": "openai/gpt-oss-20b",
+      "end_price": 0.0875,
+      "n_start": 50,
+      "n_end": 137,
+      "annual_factor": 1.0,
+      "used": true
+     },
+     "n_anchors": 12,
+     "n_anchors_used": 12,
+     "n_models": 3,
+     "n_start_models_min": 16,
+     "central": 0.875,
+     "fast_end": 0.5,
+     "slow_end": 1.0,
+     "all_anchors_central": 0.875,
+     "thin": false
+    },
+    "24m": {
+     "today": {
+      "level": 104.06,
+      "start_model": "meta-llama/llama-3-1-8b",
+      "start_price": 0.09999999999999999,
+      "end_model": "openai/gpt-oss-20b",
+      "end_price": 0.0875,
+      "n_start": 16,
+      "n_end": 151,
+      "annual_factor": 0.9354143466934853,
+      "used": true
+     },
+     "n_anchors": 12,
+     "n_anchors_used": 9,
+     "n_models": 5,
+     "n_start_models_min": 3,
+     "central": 0.9354143466934853,
+     "fast_end": 0.1834498464263357,
+     "slow_end": 0.9354143466934853,
+     "all_anchors_central": 0.9354143466934853,
+     "thin": false
+    }
+   }
+  },
+  "level_plus": {
+   "frontier": {
+    "12m": {
+     "today": {
+      "level": 148.09,
+      "start_model": "openai/gpt-5",
+      "start_price": 3.4375,
+      "end_model": "anthropic/claude-haiku-5-5",
+      "end_price": 0.2,
+      "n_start": 2,
+      "n_end": 62,
+      "annual_factor": 0.05818181818181818,
+      "used": false
+     },
+     "n_anchors": 12,
+     "n_anchors_used": 6,
+     "n_models": 7,
+     "n_start_models_min": 3,
+     "central": 0.07142857142857141,
+     "fast_end": 0.05818181818181818,
+     "slow_end": 0.12337662337662335,
+     "all_anchors_central": 0.07142857142857141,
+     "thin": false
+    },
+    "24m": {
+     "today": {
+      "level": 132.06,
+      "start_model": "openai/o1-mini",
+      "start_price": 5.25,
+      "end_model": "openai/gpt-oss-20b",
+      "end_price": 0.0875,
+      "n_start": 2,
+      "n_end": 122,
+      "annual_factor": 0.12909944487358055,
+      "used": false
+     },
+     "n_anchors": 12,
+     "n_anchors_used": 2,
+     "n_models": 2,
+     "n_start_models_min": 3,
+     "central": 0.5773502691896258,
+     "fast_end": 0.5773502691896258,
+     "slow_end": 0.5773502691896258,
+     "all_anchors_central": 0.12909944487358055,
+     "thin": true
+    }
+   },
+   "mid": {
+    "12m": {
+     "today": {
+      "level": 138.09,
+      "start_model": "openai/gpt-5-nano",
+      "start_price": 0.13749999999999998,
+      "end_model": "openai/gpt-5-nano",
+      "end_price": 0.13749999999999998,
+      "n_start": 22,
+      "n_end": 105,
+      "annual_factor": 1.0,
+      "used": true
+     },
+     "n_anchors": 12,
+     "n_anchors_used": 12,
+     "n_models": 7,
+     "n_start_models_min": 3,
+     "central": 0.5,
+     "fast_end": 0.016666666666666666,
+     "slow_end": 1.0,
+     "all_anchors_central": 0.5,
+     "thin": false
+    },
+    "24m": {
+     "today": {
+      "level": 122.06,
+      "start_model": "openai/gpt-4o-mini",
+      "start_price": 0.26249999999999996,
+      "end_model": "openai/gpt-oss-20b",
+      "end_price": 0.0875,
+      "n_start": 6,
+      "n_end": 136,
+      "annual_factor": 0.5773502691896258,
+      "used": true
+     },
+     "n_anchors": 12,
+     "n_anchors_used": 9,
+     "n_models": 4,
+     "n_start_models_min": 3,
+     "central": 0.4183300132670378,
+     "fast_end": 0.1834498464263357,
+     "slow_end": 0.5773502691896258,
+     "all_anchors_central": 0.4183300132670378,
+     "thin": false
+    }
+   },
+   "small": {
+    "12m": {
+     "today": {
+      "level": 124.09,
+      "start_model": "openai/gpt-oss-20b",
+      "start_price": 0.0875,
+      "end_model": "openai/gpt-oss-20b",
+      "end_price": 0.0875,
+      "n_start": 47,
+      "n_end": 134,
+      "annual_factor": 1.0,
+      "used": true
+     },
+     "n_anchors": 12,
+     "n_anchors_used": 12,
+     "n_models": 4,
+     "n_start_models_min": 14,
+     "central": 0.5,
+     "fast_end": 0.33333333333333337,
+     "slow_end": 1.0,
+     "all_anchors_central": 0.5,
+     "thin": false
+    },
+    "24m": {
+     "today": {
+      "level": 108.06,
+      "start_model": "meta-llama/llama-3-1-8b",
+      "start_price": 0.09999999999999999,
+      "end_model": "openai/gpt-oss-20b",
+      "end_price": 0.0875,
+      "n_start": 15,
+      "n_end": 150,
+      "annual_factor": 0.9354143466934853,
+      "used": true
+     },
+     "n_anchors": 12,
+     "n_anchors_used": 9,
+     "n_models": 5,
+     "n_start_models_min": 3,
+     "central": 0.9354143466934853,
+     "fast_end": 0.1834498464263357,
+     "slow_end": 0.9354143466934853,
+     "all_anchors_central": 0.9354143466934853,
+     "thin": false
+    }
+   }
+  },
+  "smooth_3m": {
+   "frontier": {
+    "12m": {
+     "today": {
+      "level": 146.09,
+      "start_model": "openai/gpt-5",
+      "start_price": 3.4375,
+      "end_model": "anthropic/claude-haiku-5-5",
+      "end_price": 0.2,
+      "n_start": 6,
+      "n_end": 74,
+      "annual_factor": 0.05818181818181818,
+      "used": true
+     },
+     "n_anchors": 12,
+     "n_anchors_used": 8,
+     "n_models": 10,
+     "n_start_models_min": 3,
+     "central": 0.11688311688311685,
+     "fast_end": 0.054545454545454536,
+     "slow_end": 0.34545454545454546,
+     "all_anchors_central": 0.08428571428571427,
+     "thin": false
+    },
+    "24m": {
+     "today": {
+      "level": 130.06,
+      "start_model": "openai/o1-mini",
+      "start_price": 5.25,
+      "end_model": "openai/gpt-oss-20b",
+      "end_price": 0.0875,
+      "n_start": 2,
+      "n_end": 122,
+      "annual_factor": 0.12909944487358055,
+      "used": false
+     },
+     "n_anchors": 12,
+     "n_anchors_used": 2,
+     "n_models": 2,
+     "n_start_models_min": 4,
+     "central": 0.4251193403222667,
+     "fast_end": 0.27288841145490766,
+     "slow_end": 0.5773502691896258,
+     "all_anchors_central": 0.1834498464263357,
+     "thin": true
+    }
+   },
+   "mid": {
+    "12m": {
+     "today": {
+      "level": 136.09,
+      "start_model": "openai/gpt-5-nano",
+      "start_price": 0.13749999999999998,
+      "end_model": "openai/gpt-5-nano",
+      "end_price": 0.13749999999999998,
+      "n_start": 27,
+      "n_end": 110,
+      "annual_factor": 1.0,
+      "used": true
+     },
+     "n_anchors": 12,
+     "n_anchors_used": 12,
+     "n_models": 6,
+     "n_start_models_min": 4,
+     "central": 0.5,
+     "fast_end": 0.019444444444444445,
+     "slow_end": 1.0,
+     "all_anchors_central": 0.5,
+     "thin": false
+    },
+    "24m": {
+     "today": {
+      "level": 120.06,
+      "start_model": "openai/gpt-4o-mini",
+      "start_price": 0.26249999999999996,
+      "end_model": "openai/gpt-oss-20b",
+      "end_price": 0.0875,
+      "n_start": 7,
+      "n_end": 137,
+      "annual_factor": 0.5773502691896258,
+      "used": true
+     },
+     "n_anchors": 12,
+     "n_anchors_used": 9,
+     "n_models": 4,
+     "n_start_models_min": 3,
+     "central": 0.4183300132670378,
+     "fast_end": 0.1834498464263357,
+     "slow_end": 0.5773502691896258,
+     "all_anchors_central": 0.4183300132670378,
+     "thin": false
+    }
+   },
+   "small": {
+    "12m": {
+     "today": {
+      "level": 122.09,
+      "start_model": "openai/gpt-oss-20b",
+      "start_price": 0.0875,
+      "end_model": "openai/gpt-oss-20b",
+      "end_price": 0.0875,
+      "n_start": 49,
+      "n_end": 136,
+      "annual_factor": 1.0,
+      "used": true
+     },
+     "n_anchors": 12,
+     "n_anchors_used": 12,
+     "n_models": 4,
+     "n_start_models_min": 15,
+     "central": 0.5,
+     "fast_end": 0.33333333333333337,
+     "slow_end": 1.0,
+     "all_anchors_central": 0.5,
+     "thin": false
+    },
+    "24m": {
+     "today": {
+      "level": 106.06,
+      "start_model": "meta-llama/llama-3-1-8b",
+      "start_price": 0.09999999999999999,
+      "end_model": "openai/gpt-oss-20b",
+      "end_price": 0.0875,
+      "n_start": 15,
+      "n_end": 150,
+      "annual_factor": 0.9354143466934853,
+      "used": true
+     },
+     "n_anchors": 12,
+     "n_anchors_used": 9,
+     "n_models": 5,
+     "n_start_models_min": 3,
+     "central": 0.9354143466934853,
+     "fast_end": 0.1834498464263357,
+     "slow_end": 0.9354143466934853,
+     "all_anchors_central": 0.6768721799802615,
+     "thin": false
+    }
+   }
+  },
+  "window_24": {
+   "frontier": {
+    "12m": {
+     "today": {
+      "level": 146.09,
+      "start_model": "openai/gpt-5",
+      "start_price": 3.4375,
+      "end_model": "anthropic/claude-haiku-5-5",
+      "end_price": 0.2,
+      "n_start": 6,
+      "n_end": 74,
+      "annual_factor": 0.05818181818181818,
+      "used": true
+     },
+     "n_anchors": 24,
+     "n_anchors_used": 10,
+     "n_models": 13,
+     "n_start_models_min": 3,
+     "central": 0.13441558441558438,
+     "fast_end": 0.054545454545454536,
+     "slow_end": 0.6666666666666667,
+     "all_anchors_central": 0.10096153846153844,
+     "thin": true
+    },
+    "24m": {
+     "today": {
+      "level": 130.06,
+      "start_model": "openai/o1-mini",
+      "start_price": 5.25,
+      "end_model": "openai/gpt-oss-20b",
+      "end_price": 0.0875,
+      "n_start": 2,
+      "n_end": 122,
+      "annual_factor": 0.12909944487358055,
+      "used": false
+     },
+     "n_anchors": 14,
+     "n_anchors_used": 2,
+     "n_models": 2,
+     "n_start_models_min": 4,
+     "central": 0.5773502691896258,
+     "fast_end": 0.5773502691896258,
+     "slow_end": 0.5773502691896258,
+     "all_anchors_central": 0.1834498464263357,
+     "thin": true
+    }
+   },
+   "mid": {
+    "12m": {
+     "today": {
+      "level": 136.09,
+      "start_model": "openai/gpt-5-nano",
+      "start_price": 0.13749999999999998,
+      "end_model": "openai/gpt-5-nano",
+      "end_price": 0.13749999999999998,
+      "n_start": 27,
+      "n_end": 110,
+      "annual_factor": 1.0,
+      "used": true
+     },
+     "n_anchors": 24,
+     "n_anchors_used": 21,
+     "n_models": 9,
+     "n_start_models_min": 3,
+     "central": 0.33333333333333337,
+     "fast_end": 0.019444444444444445,
+     "slow_end": 1.0,
+     "all_anchors_central": 0.33333333333333337,
+     "thin": false
+    },
+    "24m": {
+     "today": {
+      "level": 120.06,
+      "start_model": "openai/gpt-4o-mini",
+      "start_price": 0.26249999999999996,
+      "end_model": "openai/gpt-oss-20b",
+      "end_price": 0.0875,
+      "n_start": 7,
+      "n_end": 137,
+      "annual_factor": 0.5773502691896258,
+      "used": true
+     },
+     "n_anchors": 14,
+     "n_anchors_used": 9,
+     "n_models": 4,
+     "n_start_models_min": 3,
+     "central": 0.4183300132670378,
+     "fast_end": 0.1834498464263357,
+     "slow_end": 0.5773502691896258,
+     "all_anchors_central": 0.4183300132670378,
+     "thin": true
+    }
+   },
+   "small": {
+    "12m": {
+     "today": {
+      "level": 122.09,
+      "start_model": "openai/gpt-oss-20b",
+      "start_price": 0.0875,
+      "end_model": "openai/gpt-oss-20b",
+      "end_price": 0.0875,
+      "n_start": 49,
+      "n_end": 136,
+      "annual_factor": 1.0,
+      "used": true
+     },
+     "n_anchors": 24,
+     "n_anchors_used": 21,
+     "n_models": 7,
+     "n_start_models_min": 3,
+     "central": 0.875,
+     "fast_end": 0.03846153846153846,
+     "slow_end": 1.0,
+     "all_anchors_central": 0.5,
+     "thin": false
+    },
+    "24m": {
+     "today": {
+      "level": 106.06,
+      "start_model": "meta-llama/llama-3-1-8b",
+      "start_price": 0.09999999999999999,
+      "end_model": "openai/gpt-oss-20b",
+      "end_price": 0.0875,
+      "n_start": 15,
+      "n_end": 150,
+      "annual_factor": 0.9354143466934853,
+      "used": true
+     },
+     "n_anchors": 14,
+     "n_anchors_used": 9,
+     "n_models": 5,
+     "n_start_models_min": 3,
+     "central": 0.9354143466934853,
+     "fast_end": 0.1834498464263357,
+     "slow_end": 0.9354143466934853,
+     "all_anchors_central": 0.6768721799802615,
+     "thin": true
+    }
+   }
+  }
+ },
+ "decision": {
+  "rule": "a band's central 12-month rate outside another band's range",
+  "pairs": {
+   "frontier vs mid": {
+    "differ": true,
+    "central_ratio": 0.22077922077922071
+   },
+   "frontier vs small": {
+    "differ": true,
+    "central_ratio": 0.22077922077922071
+   },
+   "mid vs small": {
+    "differ": false,
+    "central_ratio": 1.0
+   }
+  },
+  "differ": true
+ },
+ "v4_cheapest_base_factor": {
+  "small": 0.7779224731665425,
+  "mid": 0.7779224731665425,
+  "frontier": 0.7779224731665425
+ },
+ "hedonic_annual_factor": 0.5373701234865069,
+ "v5": {
+  "rates": {
+   "frontier": {
+    "base": 0.11038961038961036,
+    "fast": 0.054545454545454536,
+    "slow": 1.0
+   },
+   "mid": {
+    "base": 0.5,
+    "fast": 0.019444444444444445,
+    "slow": 1.0
+   },
+   "small": {
+    "base": 0.5,
+    "fast": 0.33333333333333337,
+    "slow": 1.0
+   }
+  },
+  "band_edge_paths": {
+   "small": {
+    "base": {
+     "model": "anthropic/claude-haiku-5-5",
+     "m0": 0.2,
+     "m12": 0.13749999999999998,
+     "m24": 0.13749999999999998,
+     "m36": 0.13749999999999998,
+     "m12_unfloored": 0.1,
+     "m24_unfloored": 0.05,
+     "m36_unfloored": 0.025,
+     "m12_v4": 0.15558449463330848,
+     "m24_v4": 0.12103267485151001,
+     "m36_v4": 0.09415403775444867,
+     "first_floored_month": 7
+    },
+    "fast": {
+     "model": "anthropic/claude-haiku-5-5",
+     "m0": 0.2,
+     "m12": 0.07388839197939469,
+     "m24": 0.03970541432218676,
+     "m36": 0.021336503397396418,
+     "m12_unfloored": 0.06666666666666668,
+     "m24_unfloored": 0.022222222222222227,
+     "m36_unfloored": 0.00740740740740741,
+     "m12_v4": 0.10747402469730138,
+     "m24_v4": 0.05775332992318074,
+     "m36_v4": 0.031034914032576612,
+     "first_floored_month": 2
+    },
+    "slow": {
+     "model": "anthropic/claude-haiku-5-5",
+     "m0": 0.2,
+     "m12": 0.2,
+     "m24": 0.2,
+     "m36": 0.2,
+     "m12_unfloored": 0.2,
+     "m24_unfloored": 0.2,
+     "m36_unfloored": 0.2,
+     "m12_v4": 0.2,
+     "m24_v4": 0.2,
+     "m36_v4": 0.2,
+     "first_floored_month": null
+    }
+   },
+   "mid": {
+    "base": {
+     "model": "anthropic/claude-haiku-5-5",
+     "m0": 0.2,
+     "m12": 0.13749999999999998,
+     "m24": 0.13749999999999998,
+     "m36": 0.13749999999999998,
+     "m12_unfloored": 0.1,
+     "m24_unfloored": 0.05,
+     "m36_unfloored": 0.025,
+     "m12_v4": 0.15558449463330848,
+     "m24_v4": 0.12103267485151001,
+     "m36_v4": 0.09415403775444867,
+     "first_floored_month": 7
+    },
+    "fast": {
+     "model": "anthropic/claude-haiku-5-5",
+     "m0": 0.2,
+     "m12": 0.07388839197939469,
+     "m24": 0.03970541432218676,
+     "m36": 0.021336503397396418,
+     "m12_unfloored": 0.003888888888888889,
+     "m24_unfloored": 7.56172839506173e-05,
+     "m36_unfloored": 1.4703360768175585e-06,
+     "m12_v4": 0.10747402469730138,
+     "m24_v4": 0.05775332992318074,
+     "m36_v4": 0.031034914032576612,
+     "first_floored_month": 2
+    },
+    "slow": {
+     "model": "anthropic/claude-haiku-5-5",
+     "m0": 0.2,
+     "m12": 0.2,
+     "m24": 0.2,
+     "m36": 0.2,
+     "m12_unfloored": 0.2,
+     "m24_unfloored": 0.2,
+     "m36_unfloored": 0.2,
+     "m12_v4": 0.2,
+     "m24_v4": 0.2,
+     "m36_v4": 0.2,
+     "first_floored_month": null
+    }
+   },
+   "frontier": {
+    "base": {
+     "model": "openai/gpt-6-1-terra",
+     "m0": 2.0,
+     "m12": 0.22077922077922071,
+     "m24": 0.13749999999999998,
+     "m36": 0.13749999999999998,
+     "m12_unfloored": 0.22077922077922071,
+     "m24_unfloored": 0.02437173216393994,
+     "m36_unfloored": 0.0026903860180972653,
+     "m12_v4": 1.555844946333085,
+     "m24_v4": 1.2103267485151001,
+     "m36_v4": 0.9415403775444866,
+     "first_floored_month": 15
+    },
+    "fast": {
+     "model": "openai/gpt-6-1-terra",
+     "m0": 2.0,
+     "m12": 0.10909090909090907,
+     "m24": 0.03970541432218676,
+     "m36": 0.021336503397396414,
+     "m12_unfloored": 0.10909090909090907,
+     "m24_unfloored": 0.005950413223140494,
+     "m36_unfloored": 0.00032456799398948143,
+     "m12_v4": 1.0747402469730138,
+     "m24_v4": 0.5775332992318074,
+     "m36_v4": 0.3103491403257661,
+     "first_floored_month": 15
+    },
+    "slow": {
+     "model": "openai/gpt-6-1-terra",
+     "m0": 2.0,
+     "m12": 2.0,
+     "m24": 2.0,
+     "m36": 2.0,
+     "m12_unfloored": 2.0,
+     "m24_unfloored": 2.0,
+     "m36_unfloored": 2.0,
+     "m12_v4": 2.0,
+     "m24_v4": 2.0,
+     "m36_v4": 2.0,
+     "first_floored_month": null
+    }
+   }
+  }
+ }
+}

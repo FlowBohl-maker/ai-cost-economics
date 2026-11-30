@@ -401,3 +401,66 @@ def test_v4_cache_write_column(v4):
 
 def test_all_shipped_profiles_load():
     assert load_profiles(ROOT / "workflows" / "profiles")
+
+
+# ---------------------------------------------------------------- the real curve_v5 files (band-specific cheapest-view rates)
+
+
+@pytest.fixture(scope="module")
+def v5() -> PriceCurves:
+    return PriceCurves.load(ROOT / "data" / "curves", version="v5")
+
+
+def test_v5_keeps_v4_history_month0_and_floor_band(v4, v5):
+    key = ["eci_min", "scenario", "month"]
+    m = v4.capability.merge(v5.capability, on=key, suffixes=("_4", "_5"))
+    assert len(m) == len(v4.capability) == len(v5.capability)
+    small = load_bands().get("small").min_eci
+    same = m[(m.scenario == "history") | (m.months_ahead_4 == 0) | (m.eci_min < small)]
+    for t in ("input", "output", "cache_read", "cache_write"):
+        assert (same[f"{t}_4"] - same[f"{t}_5"]).abs().max() < 1e-12, t
+    for a, b in ((v4.curve, v5.curve), (v4.history, v5.history)):
+        pd.testing.assert_frame_equal(a, b)
+
+
+def test_v5_capability_is_monotone_every_month(v5):
+    f = v5.capability[v5.capability.scenario != "history"].sort_values(["scenario", "month", "eci_min"])
+    assert (f.groupby(["scenario", "month"]).blended.diff().fillna(0) >= -1e-12).all()
+
+
+def test_v5_never_below_floor(v5):
+    """Thresholds in the small, mid and frontier bands never project below the price just under the small band."""
+    small = load_bands().get("small").min_eci
+    f = v5.capability[v5.capability.scenario != "history"]
+    floor = f[f.eci_min == small - 1].set_index(["scenario", "month"]).blended
+    up = f[f.eci_min >= small]
+    assert (up.blended.to_numpy() >= up.set_index(["scenario", "month"]).index.map(floor).to_numpy() * (1 - 1e-9)).all()
+
+
+def test_v5_band_rates_and_scenarios(v5):
+    js = json.loads((ROOT / "data" / "curves" / "curve_v5.json").read_text())["band_rates"]
+    assert set(js) == {"small", "mid", "frontier"}
+    for b, r in js.items():
+        f = r["scenario_annual_factors"]
+        assert f["fast"] <= f["base"] <= f["slow"] == 1.0, b
+    assert js["frontier"]["scenario_annual_factors"]["base"] < js["mid"]["scenario_annual_factors"]["base"]
+    cap = v5.capability
+    for band in load_bands().bands:
+        if band.name not in js:
+            continue
+        s = cap[(cap.eci_min == band.min_eci) & (cap.scenario != "history")]
+        end = s[s.months_ahead == 36].set_index("scenario").blended
+        assert end["fast"] <= end["base"] <= end["slow"] == s[s.months_ahead == 0].blended.iloc[0], band.name
+
+
+def test_v5_median_view_not_below_cheapest(v5):
+    for band in load_bands().bands:
+        if not band.median_tier:
+            continue
+        p = parse_profile({"name": "x", "description": "x", "tokens_per_task": {"input": 1000, "output": 1000},
+                           "model": {"band": band.name}})
+        for m in (v5.anchor, v5.end):
+            for sc in ("base", "fast", "slow"):
+                r = cost(p, m, sc, v5)
+                assert (r["views"]["median"]["cost_per_task"]["central"]
+                        >= r["views"]["cheapest"]["cost_per_task"]["central"]), (band.name, m, sc)

@@ -1,0 +1,36 @@
+{
+ "version": "v5",
+ "built_from": "curve_v4; only the capability lookup's forward rates change",
+ "generated_from_month": "2026-11",
+ "units": "USD per 1M tokens",
+ "band_rates": {
+  "small": {
+   "eci_from": 140.0,
+   "scenario_annual_factors": {
+    "base": 0.5,
+    "fast": 0.33333333333333337,
+    "slow": 1.0
+   }
+  },
+  "mid": {
+   "eci_from": 154.0,
+   "scenario_annual_factors": {
+    "base": 0.5,
+    "fast": 0.019444444444444445,
+    "slow": 1.0
+   }
+  },
+  "frontier": {
+   "eci_from": 164.0,
+   "scenario_annual_factors": {
+    "base": 0.11038961038961036,
+    "fast": 0.054545454545454536,
+    "slow": 1.0
+   }
+  }
+ },
+ "floor_band": "thresholds below the small band keep v4's rates",
+ "floor_rule": "no threshold projects below a lower threshold's price; where it would, it is held at that price with its own model's price structure (floored = true)",
+ "unchanged": "curve_v5.csv and tier_history_v5.csv are copies of v4's",
+ "report": "reports/curve_v5_band_rates.md"
+}
