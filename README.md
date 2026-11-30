@@ -327,6 +327,15 @@ ways, and the cost output shows both:
 - **Fixed edges.** The edges are absolute ECI values, set against the 2026-11 frontier (best model:
   ECI 169.2). A band therefore tracks a fixed capability level as it gets cheaper. Review the edges
   when the frontier moves.
+- **Effort in the cheapest view.** A band can record `cheapest_effort`: the lowest reasoning effort at
+  which its cheapest model meets the band on a task-specific check. When a profile's own `effort` label
+  is below it, the cheapest view prices the profile's **high** reasoning volume instead of the central
+  one. Other token types stay at central, and the median view is unchanged. Today only mid sets it
+  (`high`): on the finance index, Claude Haiku 5.5 meets the mid band at High effort; it clears the edge
+  by only 1.0 point at Medium and fails at Low (see
+  [`reports/finance_capability_check.md`](reports/finance_capability_check.md)). The rule applies at
+  band edges only, not to an exact `min_eci`. The three mid profiles are labelled medium, so their
+  median / cheapest ratio at month 0 falls: W2a 20.0× → 10.5×, W2b 20.0× → 18.7×, W5 19.6× → 10.6×.
 
 ### Profile schema (YAML)
 

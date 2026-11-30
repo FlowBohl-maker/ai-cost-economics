@@ -11,6 +11,9 @@ Two price views, each at low / central / high token volumes:
 - median (central price case): the median model of the band's median tier (small / mid / frontier in curve_v4),
   every token type from the same model(s). The floor band has none.
 - model.tier: the tier's own view only (eci>=N tiers are cheapest-model indices; small / mid / frontier are medians).
+- Effort: where a band records a cheapest_effort above the profile's own effort label, its cheapest model only meets
+  the band at that higher effort, so the cheapest view prices the profile's HIGH reasoning volume in place of the
+  central one (other token types stay as they are). The median view is not affected.
 The output also prices both views one band up, as a sensitivity (not for tier profiles).
 Months from the curve's anchor month (today's base level, months_ahead 0) to +36 come from the forward curve;
 earlier months from history, where the scenario does not matter. Reasoning tokens are billed at the output price.
@@ -18,6 +21,7 @@ earlier months from history, where the scenario does not matter. Reasoning token
 
 from __future__ import annotations
 
+import dataclasses
 import math
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,7 +29,7 @@ from pathlib import Path
 import pandas as pd
 
 from .bands import Bands, load_bands
-from .profile import LEVELS, Profile
+from .profile import EFFORTS, LEVELS, Profile, Range
 
 ROOT = Path(__file__).resolve().parents[1]
 CURVES = ROOT / "data" / "curves"
@@ -140,12 +144,29 @@ def _view(name: str, profile: Profile, pr: dict) -> dict:
             "cost_per_task": per_task, "monthly_cost": monthly}
 
 
+def needs_more_effort(band, profile: Profile) -> bool:
+    """True where the band's cheapest model needs a higher effort than the profile's own effort label."""
+    return band.cheapest_effort is not None and EFFORTS.index(profile.effort) < EFFORTS.index(band.cheapest_effort)
+
+
+def with_high_reasoning(profile: Profile) -> Profile:
+    """The profile with its high reasoning volume in place of the central one."""
+    r = profile.tokens.get("reasoning", Range(0.0, 0.0, 0.0))
+    return dataclasses.replace(profile, tokens={**profile.tokens, "reasoning": Range(r.low, r.high, r.high)})
+
+
 def _band_views(band, profile: Profile, curves: "PriceCurves", month, scenario, eci: float | None = None) -> dict:
     """Both price views for a band: cheapest model at or above `eci` (default: the band's edge), and the band's
-    median tier (None where the band has none)."""
+    median tier (None where the band has none). At the band's edge, the cheapest view uses the high reasoning volume
+    where the band's cheapest model needs more effort than the profile's label (see needs_more_effort)."""
     cheap = curves.capability_prices(band.min_eci if eci is None else eci, month, scenario)
     cheap = {**cheap, "basis": f"band {band.name}: {cheap['basis']}" if eci is None else cheap["basis"]}
-    views = {"cheapest": _view("cheapest", profile, cheap), "median": None}
+    bump = eci is None and needs_more_effort(band, profile)
+    views = {"cheapest": _view("cheapest", with_high_reasoning(profile) if bump else profile, cheap), "median": None}
+    views["cheapest"]["reasoning_volume"] = "high" if bump else "central"
+    if bump:
+        views["cheapest"]["basis"] += (f"; high reasoning volume (band {band.name}'s cheapest model needs "
+                                       f"{band.cheapest_effort} effort, profile is {profile.effort})")
     if band.median_tier:
         med = curves.tier_prices(band.median_tier, month, scenario)
         views["median"] = _view("median", profile, {**med, "basis": f"band {band.name}: median of {med['basis']}"})

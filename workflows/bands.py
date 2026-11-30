@@ -8,6 +8,8 @@ from pathlib import Path
 
 import yaml
 
+EFFORTS = ("none", "low", "medium", "high")  # as workflows.profile.EFFORTS, lowest first
+
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config" / "capability_bands.yaml"
 
@@ -17,6 +19,7 @@ class Band:
     name: str
     min_eci: float
     median_tier: str | None = None  # curve tier giving the band's median price view; None = no median view
+    cheapest_effort: str | None = None  # lowest effort at which the band's cheapest model qualifies; None = no requirement
 
 
 @dataclass(frozen=True)
@@ -27,13 +30,17 @@ class Bands:
 
     @classmethod
     def from_dict(cls, d: dict) -> "Bands":
-        bands = tuple(Band(str(b["name"]), float(b["min_eci"]), b.get("median_tier")) for b in d["bands"])
+        bands = tuple(Band(str(b["name"]), float(b["min_eci"]), b.get("median_tier"),
+                           None if b.get("cheapest_effort") is None else str(b["cheapest_effort"]).lower()) for b in d["bands"])
         if not bands:
             raise ValueError("capability bands: at least one band is required")
         if len({b.name for b in bands}) != len(bands):
             raise ValueError("capability bands: names must be unique")
         if any(a.min_eci >= b.min_eci for a, b in zip(bands, bands[1:])):
             raise ValueError("capability bands: min_eci must increase from band to band")
+        bad = [b.name for b in bands if b.cheapest_effort is not None and b.cheapest_effort not in EFFORTS]
+        if bad:
+            raise ValueError(f"capability bands: cheapest_effort must be one of {', '.join(EFFORTS)} or null ({', '.join(bad)})")
         return cls(bands, float(d.get("edge_warning_points", 2)), str(d.get("as_of", "")))
 
     @property

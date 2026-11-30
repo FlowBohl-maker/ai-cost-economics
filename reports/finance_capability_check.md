@@ -93,6 +93,12 @@ index instead?
 Haiku 5.5 meets the mid band on finance at High effort or above. At Low it doesn't. A workflow that runs it at low
 reasoning effort to save tokens would be below the band.
 
+**Used in the cost model.** `config/capability_bands.yaml` records `cheapest_effort: high` for mid. The Medium
+margin of 1.0 point is treated as within scoring noise. A mid profile labelled below high (W2a, W2b and W5 are
+labelled medium) is priced with its high reasoning volume in the cheapest view. Its median / cheapest ratio at
+month 0 drops from 20× to 10.5× (W2a), 18.7× (W2b) and 10.6× (W5). Small and frontier record none: the small edge
+can't be placed, and no effort setting brings GPT-6.1 Terra up to the frontier edge.
+
 ### Cheapest model meeting each band, and the routing gap (month 0, blended USD per 1M tokens)
 
 | Band | Median tier | Cheapest on ECI | Gap on ECI | Cheapest on finance (any priced model) | Gap on finance | Cheapest on finance, ECI models only | Gap |

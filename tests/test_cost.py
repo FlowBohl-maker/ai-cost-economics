@@ -345,11 +345,14 @@ def test_example_profile_against_v4(v4, example):
     row = cap[(cap.eci_min == edge) & (cap.months_ahead == 0) & (cap.scenario == "base")].iloc[0]
     base = json.loads((ROOT / "data" / "curves" / "curve_v4.json").read_text())["tiers"]["mid"]["base"]
     r = cost(example, v4.anchor, "base", v4)
-    for view, pr in (("cheapest", row), ("median", base)):
+    # mid's cheapest model needs high effort and W5 is labelled medium: the cheapest view uses the high reasoning volume
+    assert load_bands().get("mid").cheapest_effort == "high" and example.effort == "medium"
+    for view, pr, reasoning in (("cheapest", row, "high"), ("median", base, "central")):
         price = {"input": pr["input"], "output": pr["output"], "reasoning": pr["output"],
                  "cache_read": pr["cache_read"], "cache_write": pr["cache_write"]}
-        want = sum(example.tokens[t].central * price[t] for t in price) / 1e6
+        want = sum(example.tokens[t][reasoning if t == "reasoning" else "central"] * price[t] for t in price) / 1e6
         assert r["views"][view]["cost_per_task"]["central"] == pytest.approx(want), view
+    assert r["views"]["cheapest"]["reasoning_volume"] == "high" and "high reasoning volume" in r["views"]["cheapest"]["basis"]
     assert r["band_up"]["band"] == "frontier"
 
 
@@ -506,3 +509,39 @@ def test_finance_match_keys():
     eci = pd.Series([170.0, 165.0, 160.0, 150.0])
     fin = pd.Series([50.0, 60.0, 40.0, 30.0])
     assert edge_by_rank(eci, fin, 162) == (50.0, 2)  # two models meet ECI 162, so the 2nd-best finance score
+
+
+# ---------------------------------------------------------------- effort linked to the cheapest view
+
+
+def test_cheapest_effort_config():
+    b = load_bands()
+    assert {x.name: x.cheapest_effort for x in b.bands} == {"floor": None, "small": None, "mid": "high", "frontier": None}
+    with pytest.raises(ValueError, match="cheapest_effort"):
+        Bands.from_dict({"bands": [{"name": "a", "min_eci": 1, "cheapest_effort": "max"}]})
+
+
+@pytest.mark.parametrize("effort, bumped", [("none", True), ("low", True), ("medium", True), ("high", False)])
+def test_cheapest_view_uses_high_reasoning_below_band_effort(v5, effort, bumped):
+    p = parse_profile({"name": "x", "description": "x", "effort": effort, "model": {"band": "mid"},
+                       "tokens_per_task": {"input": 1000, "output": 100, "reasoning": {"low": 0, "central": 1000, "high": 5000}}})
+    for m in (v5.anchor, v5.end):
+        r = cost(p, m, "base", v5)
+        ch, med = r["views"]["cheapest"], r["views"]["median"]
+        rv = 5000 if bumped else 1000
+        want = (1000 * ch["prices_per_mtok"]["input"] + (100 + rv) * ch["prices_per_mtok"]["output"]) / 1e6
+        assert ch["cost_per_task"]["central"] == pytest.approx(want)
+        assert ch["reasoning_volume"] == ("high" if bumped else "central")
+        assert ch["cost_per_task"]["low"] <= ch["cost_per_task"]["central"] <= ch["cost_per_task"]["high"]
+        # the median view keeps the central reasoning volume
+        assert med["cost_per_task"]["central"] == pytest.approx(
+            (1000 * med["prices_per_mtok"]["input"] + 1100 * med["prices_per_mtok"]["output"]) / 1e6)
+
+
+def test_cheapest_effort_only_at_band_edges(v5):
+    """An exact min_eci is priced at its own threshold, whose cheapest model the band's effort doesn't describe."""
+    p = parse_profile({"name": "x", "description": "x", "effort": "low", "model": {"min_eci": 157},
+                       "tokens_per_task": {"input": 1000, "output": 100, "reasoning": {"low": 0, "central": 1000, "high": 5000}}})
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", EdgeWarning)
+        assert cost(p, v5.anchor, "base", v5)["views"]["cheapest"]["reasoning_volume"] == "central"

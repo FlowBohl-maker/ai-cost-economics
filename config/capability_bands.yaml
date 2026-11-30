@@ -18,6 +18,18 @@
 #                                  released in the last 12 months within a fixed number of ECI points of the best
 #                                  model (small 15-30, mid 5-15, frontier 0-5). In 2026-11 those ranges match the
 #                                  band edges. floor has no median tier: almost no models in its range are recent.
+#
+# cheapest_effort: the lowest reasoning effort (none | low | medium | high) at which the band's cheapest model meets
+# the band on a task-specific check, or null for no requirement. In the cheapest view, a profile whose own effort
+# label is below it is priced with its HIGH reasoning volume instead of the central one (other token types stay
+# central). The median view is not affected. Set from reports/finance_capability_check.md (AA finance index,
+# 2026-11):
+#   small     null  the small edge can't be placed on the finance index (every scored model is above it)
+#   mid       high  Claude Haiku 5.5 meets the mid edge (33.9) at High (37.8) and above; Medium clears it by only
+#                   1.0 point (34.9), treated as within scoring noise; Low (28.5) fails
+#   frontier  null  GPT-6.1 Terra misses the frontier edge (51.7) at every effort (best: 49.0), so no setting fixes
+#                   it; both frontier profiles are labelled high anyway
+# Review it when a band's cheapest model changes.
 
 as_of: 2026-11
 edge_warning_points: 2     # an exact min_eci this close to a band edge gets a warning
@@ -26,12 +38,16 @@ bands:                     # ascending order
   - name: floor
     min_eci: 120
     median_tier: null
+    cheapest_effort: null
   - name: small
     min_eci: 140
     median_tier: small
+    cheapest_effort: null
   - name: mid
     min_eci: 154
     median_tier: mid
+    cheapest_effort: high        # Claude Haiku 5.5 on the AA finance index
   - name: frontier
     min_eci: 164
     median_tier: frontier
+    cheapest_effort: null
