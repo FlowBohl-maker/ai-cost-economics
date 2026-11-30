@@ -14,9 +14,11 @@ that with history and, where the bands differ, gives each band its own rate.
 2. Decision. The rates "differ meaningfully" if one band's central rate lies outside another band's range.
 3. If they do, capability_v5.csv: thresholds in the small, mid and frontier bands are projected at their band's
    measured rate (base = median of the 12-month estimates, fast = the fastest estimate, slow = no change, as in v4).
-   No threshold may project below a lower threshold's price (the lookup stays monotone in ECI): where a band's rate
-   would take it below, it is held at that price, keeping its own model's price structure (`floored`).
-   The floor band (ECI 120-139), history and month 0 are v4's. curve_v5.csv and tier_history_v5.csv are copies of
+   No threshold in those bands projects below a floor: today's ECI >= 139 price, moved by a scenario parameter
+   (FLOOR_FACTORS: base flat, fast at the small band's measured base rate, slow flat). A path that would go lower is
+   held at the floor, keeping its own model's price structure (`floored`). The lookup stays monotone in ECI: no
+   threshold costs more than a higher one. History and month 0 are v4's, and so is the floor band (ECI 120-139)
+   except where the fast floor makes a higher threshold cheaper (ECI 135-139). curve_v5.csv and tier_history_v5.csv are copies of
    v4's (the median tiers and eci>=N tiers are unchanged), so the cost model can load v5 as one set.
 
 Outputs: data/curves/capability_v5.csv, curve_v5.csv, tier_history_v5.csv, curve_v5.json,
@@ -53,6 +55,12 @@ WINDOW = 12            # anchor months used for the range: the last 12
 RATE_HORIZON = 12      # v5's rates come from the 12-month comparisons (24-month ones are a cross-check)
 LEVEL_SHIFT = 2.0      # sensitivity: band level +/- this many ECI points (the config's edge_warning_points)
 SMOOTH = 3             # sensitivity: each endpoint price = median of the cheapest price over 3 months
+
+
+def floor_factors(rates: dict) -> dict:
+    """The floor's annual factor per scenario: flat in base and slow; in fast it falls at the small band's measured
+    base rate (the band whose history the floor comes from)."""
+    return {"base": 1.0, "fast": rates["small"]["base"], "slow": 1.0}
 
 
 def cheapest(p: pd.DataFrame, month: pd.Timestamp, level: float, smooth: int = 1):
@@ -129,19 +137,21 @@ def decide(summ: dict) -> dict:
             "differ": any(v["differ"] for v in pairs.values())}
 
 
-def capability_v5(cap4: pd.DataFrame, bands, rates: dict) -> pd.DataFrame:
+def capability_v5(cap4: pd.DataFrame, bands, rates: dict, floor_f: dict) -> pd.DataFrame:
     """v4's lookup, with thresholds in the small, mid and frontier bands projected at their band's own rate.
 
-    Three steps per scenario and month, for thresholds at or above the small band's edge:
-    1. Own path: today's price (v4's month 0) x the band's annual factor ^ (months / 12).
-    2. Floor: no path falls below the price of the highest threshold below the small band (v4's floor band, ECI >= 139
-       today), the cheapest capability already at the floor. A path that would is held there, keeping its own
-       model's price structure (`floored`).
-    3. Cheapest at or above: a threshold is never dearer than a higher one, since a model meeting the higher threshold
-       meets it too. Where a higher threshold's (floored) path is cheaper, its row (model and prices) is taken
-       (`from_higher_threshold`). This makes ECI 161-163, priced today by the frontier edge's model, follow that
-       model's frontier path rather than the mid rate.
-    Thresholds below the small band, history and month 0 stay v4's."""
+    Three steps per scenario and month:
+    1. Own path, for thresholds at or above the small band's edge: today's price (v4's month 0) x the band's annual
+       factor ^ (months / 12). Thresholds below keep v4's path.
+    2. Floor, for the same thresholds: no path falls below today's price of the highest threshold below the small band
+       (ECI >= 139), moved at floor_f[scenario] a year. A path that would is held there, keeping its own model's price
+       structure (`floored`).
+    3. Cheapest at or above, for every threshold: none is dearer than a higher one, since a model meeting the higher
+       threshold meets it too. Where a higher threshold's (floored) path is cheaper, its row (model and prices) is
+       taken (`from_higher_threshold`). This makes ECI 161-163, priced today by the frontier edge's model, follow that
+       model's frontier path rather than the mid rate; and in fast, where the floor falls faster than v4's ECI >= 135
+       band, ECI 135-139 follow the floor.
+    History and month 0 stay v4's."""
     hist = cap4[cap4.scenario == "history"]
     fwd = cap4[cap4.scenario != "history"].copy()
     fwd["band"] = fwd.eci_min.map(lambda t: bands.containing(t).name)
@@ -158,20 +168,22 @@ def capability_v5(cap4: pd.DataFrame, bands, rates: dict) -> pd.DataFrame:
     fwd["from_higher_threshold"] = False
     fwd["floored"] = False
     lo = min(bands.get(b).min_eci for b in rates)
+    floor0 = float(base0.loc[(lo - 1, "base"), "blended"])
     cols = ["model", "model_eci", *TYPES, "blended", "blended_unfloored", "annual_factor", "rate_from"]
     out = []
     for (sc, m), g in fwd.groupby(["scenario", "month"]):
         g = g.sort_values("eci_min").copy()
         up = g[g.eci_min >= lo]
-        # 2. floor at the highest threshold below the small band
-        floor = float(g[g.eci_min < lo].blended.iloc[-1])
+        # 2. floor: today's price of the highest threshold below the small band, moved at the scenario's floor factor
+        floor = floor0 * floor_f[sc] ** (int(g.months_ahead.iloc[0]) / 12)
         low = g.index.isin(up.index) & (g.blended < floor * (1 - 1e-12))
         scale = floor / g.loc[low, "blended"]
         for t in [*TYPES, "blended"]:
             g.loc[low, t] = g.loc[low, t] * scale
         g.loc[low, "floored"] = True
-        # 3. cheapest at or above: take the row of a higher threshold where it is cheaper (ties keep their own row)
-        up = g[g.eci_min >= lo]
+        # 3. cheapest at or above, over every threshold: take the row of a higher threshold where it is cheaper
+        # (ties keep their own row)
+        up = g
         b = up.blended.to_numpy()
         src = np.arange(len(b))
         for i in range(len(b)):
@@ -283,11 +295,14 @@ def main() -> int:
         print(json.dumps(decision, indent=1))
         return 0
 
-    cap5 = capability_v5(cap4, bands, rates)
-    # checks: history, month 0 and the floor band are v4's; the lookup is monotone in ECI every month
+    floor_f = floor_factors(rates)
+    cap5 = capability_v5(cap4, bands, rates, floor_f)
+    # checks: history, month 0 and the floor band are v4's (except floor-band thresholds a higher one undercuts);
+    # the lookup is monotone in ECI every month
     key = ["eci_min", "scenario", "month"]
     m = cap4.merge(cap5, on=key, suffixes=("_4", "_5"))
-    same = m[(m.scenario == "history") | (m.months_ahead_4 == 0) | (m.eci_min < min(edges.values()))]
+    same = m[(m.scenario == "history") | (m.months_ahead_4 == 0)
+             | ((m.eci_min < min(edges.values())) & ~m.from_higher_threshold)]
     assert len(m) == len(cap4) == len(cap5)
     assert np.allclose(same[[f"{t}_4" for t in TYPES]].to_numpy(), same[[f"{t}_5" for t in TYPES]].to_numpy())
     f = cap5[cap5.scenario != "history"].sort_values(["scenario", "month", "eci_min"])
@@ -300,9 +315,14 @@ def main() -> int:
     meta = {"version": "v5", "built_from": "curve_v4; only the capability lookup's forward rates change",
             "generated_from_month": f"{last:%Y-%m}", "units": "USD per 1M tokens",
             "band_rates": {b: {"eci_from": e, "scenario_annual_factors": rates[b]} for b, e in edges.items()},
-            "floor_band": "thresholds below the small band keep v4's rates",
-            "floor_rule": "no threshold projects below a lower threshold's price; where it would, it is held at that "
-                          "price with its own model's price structure (floored = true)",
+            "floor": {"eci_min": min(edges.values()) - 1, "price_today": float(
+                         cap4[(cap4.eci_min == min(edges.values()) - 1) & (cap4.months_ahead == 0)].blended.iloc[0]),
+                      "scenario_annual_factors": floor_f,
+                      "rule": "no threshold in the small, mid or frontier bands projects below the floor; where it "
+                              "would, it is held there with its own model's price structure (floored = true)"},
+            "floor_band": "thresholds below the small band keep v4's paths, except where a higher threshold is cheaper "
+                          "(from_higher_threshold = true: ECI 135-139 in fast)",
+            "monotone": "no threshold costs more than a higher one (cheapest at or above)",
             "unchanged": "curve_v5.csv and tier_history_v5.csv are copies of v4's",
             "report": "reports/curve_v5_band_rates.md"}
     (OUT / "curve_v5.json").write_text(json.dumps(meta, indent=1))
@@ -317,7 +337,7 @@ def main() -> int:
                 **{f"m{k}_unfloored": float(s.loc[k, "blended_unfloored"]) for k in (12, 24, 36)},
                 **{f"m{k}_v4": float(s4.loc[k, "blended"]) for k in (12, 24, 36)},
                 "first_floored_month": int(fl.index.min()) if len(fl) else None}
-    results["v5"] = {"rates": rates, "band_edge_paths": ends}
+    results["v5"] = {"rates": rates, "floor_factors": floor_f, "band_edge_paths": ends}
     (REP / "curve_v5_results.json").write_text(json.dumps(results, indent=1, default=str))
     chart(d, cap4, cap5, edges, last, REP / "curve_v5_band_rates.png")
 

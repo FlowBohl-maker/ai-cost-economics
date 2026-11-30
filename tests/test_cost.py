@@ -412,11 +412,14 @@ def v5() -> PriceCurves:
 
 
 def test_v5_keeps_v4_history_month0_and_floor_band(v4, v5):
+    """Floor-band thresholds keep v4's path unless a higher threshold is cheaper (ECI 135-139 under the fast floor)."""
     key = ["eci_min", "scenario", "month"]
     m = v4.capability.merge(v5.capability, on=key, suffixes=("_4", "_5"))
     assert len(m) == len(v4.capability) == len(v5.capability)
     small = load_bands().get("small").min_eci
-    same = m[(m.scenario == "history") | (m.months_ahead_4 == 0) | (m.eci_min < small)]
+    moved = m[(m.eci_min < small) & m.from_higher_threshold]
+    assert set(moved.scenario) <= {"fast"} and (moved.blended_5 <= moved.blended_4 + 1e-12).all()
+    same = m[(m.scenario == "history") | (m.months_ahead_4 == 0) | ((m.eci_min < small) & ~m.from_higher_threshold)]
     for t in ("input", "output", "cache_read", "cache_write"):
         assert (same[f"{t}_4"] - same[f"{t}_5"]).abs().max() < 1e-12, t
     for a, b in ((v4.curve, v5.curve), (v4.history, v5.history)):
@@ -428,13 +431,24 @@ def test_v5_capability_is_monotone_every_month(v5):
     assert (f.groupby(["scenario", "month"]).blended.diff().fillna(0) >= -1e-12).all()
 
 
-def test_v5_never_below_floor(v5):
-    """Thresholds in the small, mid and frontier bands never project below the price just under the small band."""
-    small = load_bands().get("small").min_eci
+def test_v5_floor_is_a_scenario_parameter(v5):
+    """The floor starts at today's ECI >= 139 price: flat in base and slow, falling at the small band's base rate in
+    fast. Thresholds in the small, mid and frontier bands never go below it, and floored rows sit exactly on it."""
+    js = json.loads((ROOT / "data" / "curves" / "curve_v5.json").read_text())
+    fl, small = js["floor"], load_bands().get("small").min_eci
+    assert fl["eci_min"] == small - 1
+    assert fl["scenario_annual_factors"] == {"base": 1.0, "fast": js["band_rates"]["small"]["scenario_annual_factors"]["base"],
+                                             "slow": 1.0}
     f = v5.capability[v5.capability.scenario != "history"]
-    floor = f[f.eci_min == small - 1].set_index(["scenario", "month"]).blended
+    today = f[(f.eci_min == small - 1) & (f.months_ahead == 0)].blended.iloc[0]
+    assert fl["price_today"] == pytest.approx(today)
     up = f[f.eci_min >= small]
-    assert (up.blended.to_numpy() >= up.set_index(["scenario", "month"]).index.map(floor).to_numpy() * (1 - 1e-9)).all()
+    floor = today * up.scenario.map(fl["scenario_annual_factors"]) ** (up.months_ahead / 12)
+    assert (up.blended >= floor * (1 - 1e-9)).all()
+    assert (up[up.floored].blended - floor[up.floored]).abs().max() < 1e-12
+    for sc in ("base", "slow"):
+        e = f[(f.eci_min == small) & (f.scenario == sc) & (f.months_ahead == 36)].blended.iloc[0]
+        assert e >= today * (1 - 1e-9), sc
 
 
 def test_v5_band_rates_and_scenarios(v5):
@@ -464,3 +478,14 @@ def test_v5_median_view_not_below_cheapest(v5):
                 r = cost(p, m, sc, v5)
                 assert (r["views"]["median"]["cost_per_task"]["central"]
                         >= r["views"]["cheapest"]["cost_per_task"]["central"]), (band.name, m, sc)
+
+
+def test_forward_view_ratio_table(v5):
+    """The forward view reports the median / cheapest ratio at each checkpoint, with no large / widening flags."""
+    from workflows import forward_view as fv
+    df = fv.build(load_profiles(ROOT / "workflows" / "profiles"), v5)
+    r = fv.ratios(fv.routing_gap(df))
+    assert [f"ratio_m{m}" for m in fv.CHECKPOINTS] == [c for c in r if c.startswith("ratio_m")]
+    assert not {"flag", "large", "widening"} & set(r.columns)
+    assert (r.ratio_m0 >= 1).all() and (r.ratio_m36 >= r.ratio_m0).all()
+    assert not hasattr(fv, "LARGE_RATIO") and not hasattr(fv, "WIDEN")

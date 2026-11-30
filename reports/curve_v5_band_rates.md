@@ -108,22 +108,30 @@ unchanged.
 
 | Band (thresholds) | Base | Fast | Slow | v4 (all three scenarios' base) |
 |---|---|---|---|---|
-| floor (120–139) | v4 | v4 | v4 | flat |
+| floor (120–139) | v4 | v4 (135–139 follow the floor) | v4 | flat |
 | small (140–153) | ÷2.0 | ÷3.0 | no change | ÷1.29 |
 | mid (154–163) | ÷2.0 | ÷51 | no change | ÷1.29 |
 | frontier (164 and up) | ÷9.1 | ÷18 | no change | ÷1.29 |
+| **price floor** (from today's ECI ≥ 139 price, $0.1375) | flat | ÷2.0 (small's base rate) | flat | — |
 
-**Rules for each scenario and month**, applied in order to thresholds from 140 up:
-1. **Own path.** Today's price (v4's month 0) × the band's annual factor ^ (months / 12).
-2. **Floor.** No path falls below the price of ECI ≥ 139. Today that is gpt-5-nano at $0.1375 blended. It follows its
-   v4 path: flat in base and slow, ÷1.86 a year in fast. A path that would go lower is held at the floor and keeps
-   its own model's price structure (`floored = true`).
-3. **Cheapest at or above.** No threshold costs more than a higher one, because a model that meets the higher
-   threshold also meets the lower one. Where a higher threshold is cheaper, its row is taken
-   (`from_higher_threshold = true`).
+**Rules for each scenario and month:**
+1. **Own path** (thresholds from 140 up). Today's price (v4's month 0) × the band's annual factor ^ (months / 12).
+   Thresholds below 140 keep their v4 path.
+2. **Floor** (thresholds from 140 up). No path falls below the floor: today's ECI ≥ 139 price (gpt-5-nano, $0.1375
+   blended) × the scenario's floor factor ^ (months / 12). The floor factor is a scenario parameter
+   (`floor_factors` in the script, `floor` in `curve_v5.json`): flat in base and slow, and in fast it falls at the
+   small band's measured base rate, ÷2.0 a year. A path that would go lower is held at the floor and keeps its own
+   model's price structure (`floored = true`).
+3. **Cheapest at or above** (every threshold). No threshold costs more than a higher one, because a model that meets
+   the higher threshold also meets the lower one. Where a higher threshold is cheaper, its row is taken
+   (`from_higher_threshold = true`). In fast, the floor (÷2.0) falls faster than v4's path for ECI 135–139
+   (gpt-5-nano, ÷1.86), so those thresholds follow the floor. ECI 120–134 (gpt-oss-20b, $0.0875) stay below it
+   for the whole 36 months.
 
 **Checks** (in the script and in `tests/test_cost.py`):
-- History, month 0 and the floor band are identical to v4.
+- History, month 0 and the floor band are identical to v4, except ECI 135–139 in fast, which a higher threshold
+  undercuts.
+- The floor starts at today's ECI ≥ 139 price and moves at its scenario factor. Floored rows sit exactly on it.
 - The lookup is monotone in ECI in every month and scenario.
 - No threshold in the small, mid or frontier bands goes below the floor.
 - In every scenario, fast ≤ base ≤ slow.
@@ -141,29 +149,53 @@ In base, by month 15 the cheapest model meeting any band edge costs the same ble
 
 **What this means.** Frontier-level capability from 24 months ago now sells at the floor: o1-mini's level, $5.25 in
 Nov 2024, is now met by gpt-oss-20b at $0.0875. v5 assumes the same thing happens to today's frontier edge. In
-the fast scenario, all three edges reach $0.021 at month 36, because the floor itself falls at v4's fast rate.
+the fast scenario, all three edges reach $0.0172 at month 36, because the floor itself falls ÷2.0 a year.
+
+### The floor as a scenario parameter
+
+Before this change the floor followed v4's ECI ≥ 139 path: flat in base and slow, ÷1.86 a year in fast (v3's
+constant-capability rate). Now it is set per scenario: base flat, fast ÷2.0 (the small band's measured base rate),
+slow flat. Base and slow are therefore unchanged, and so is the median view. Only the cheapest view in fast moves.
+Once a band reaches the floor its price is the floor, so every workflow moves by the same percentage. In fast every
+band is on the floor by month 15, so the move at months 24 and 36 is the floor's alone:
+(1.86 / 2.0) ^ 2 − 1 = −13.4% and (1.86 / 2.0) ^ 3 − 1 = −19.4%.
+
+Cheapest view, fast scenario, central volumes. *Token volumes: assumed volumes, v2, 27 Nov 2026.*
+
+| Workflow | Band | Per task, month 24 | Per task, month 36 | Per month, month 24 | Per month, month 36 |
+|---|---|---|---|---|---|
+| W1-data-qa | small | $1.61e-04 → $1.39e-04 (−13.4%) | $8.64e-05 → $6.96e-05 (−19.4%) | $0.0241 → $0.0209 | $0.0130 → $0.0104 per user |
+| W2a-screening-tool-calling | mid | $7.60e-04 → $6.58e-04 (−13.4%) | $4.09e-04 → $3.29e-04 (−19.4%) | $0.0160 → $0.0138 | $0.0086 → $0.0069 per user |
+| W2b-screening-data-in-prompt | mid | $0.0103 → $0.0089 (−13.4%) | $0.0055 → $0.0045 (−19.4%) | $0.217 → $0.188 | $0.116 → $0.0938 per user |
+| W3-earnings-call-summary | small | $4.76e-04 → $4.12e-04 (−13.4%) | $2.56e-04 → $2.06e-04 (−19.4%) | $0.0048 → $0.0041 | $0.0026 → $0.0021 per analyst or agent |
+| W4-portfolio-review-cached | frontier | $0.0043 → $0.0038 (−13.4%) | $0.0023 → $0.0019 (−19.4%) | $0.0912 → $0.0789 | $0.0490 → $0.0395 per firm |
+| W4-portfolio-review-no-cache | frontier | $0.0126 → $0.0109 (−13.4%) | $0.0068 → $0.0054 (−19.4%) | $0.264 → $0.228 | $0.142 → $0.114 per firm |
+| W5-comps-research-note | mid | $0.0013 → $0.0011 (−13.4%) | $6.93e-04 → $5.59e-04 (−19.4%) | $0.0645 → $0.0559 | $0.0347 → $0.0279 per agent |
+| W6-monitoring-check | small | $3.97e-05 → $3.44e-05 (−13.4%) | $2.13e-05 → $1.72e-05 (−19.4%) | $0.834 → $0.722 | $0.448 → $0.361 per client |
+
+The largest move is W6's monthly cost at month 24: $0.11 less per client per month. In fast, the month-36 change
+from today goes from −89% to −91% for small and mid, and from −98.9% to −99.1% for frontier.
 
 ## Forward view on v5
 
 Rerun with `uv run python -m workflows.forward_view --version v5`. Results are in
-[`workflows/v5/`](workflows/v5/forward_view.md). The v4 forward view in `reports/workflows/` is unchanged.
+[`workflows/v5/`](workflows/v5/forward_view.md). The v4 forward view in `reports/workflows/` has the same numbers;
+only its text changed (the ratio table below replaced the large / widening flags in both).
 
 | | v4 | v5 |
 |---|---|---|
 | Cheapest view, base, month 36 | −53% for every workflow | small and mid −31%, frontier −93% |
-| Cheapest view, fast, month 36 | −84% for every workflow | small and mid −89%, frontier −99% |
+| Cheapest view, fast, month 36 | −84% for every workflow | small and mid −91%, frontier −99% |
 | Median / cheapest ratio, month 36 vs month 0 (base) | 2.1× for every workflow | small and mid 1.45×, frontier 14.5× |
 | Frontier ratio (W4 cached, W4 no-cache) | 4.8× → 10×, 4.5× → 9.6× | 4.8× → 69×, 4.5× → 65× |
-| Flagged (large and widening) | 6 of 8 | none |
 | Largest monthly gap at month 36 | W4 no-cache, $53.56 per firm | W4 no-cache, $58.90 per firm |
 
 - **Workflows no longer share one trend.** The cheapest view now differs by band. Within a band, every workflow
   still changes by the same percentage.
-- **The flag no longer catches the widest gaps.** With one rate for every band, the widening test (ratio grows
-  ≥ 1.5×) was true for every workflow, so the flag reduced to the "large" test. With v5:
-  - small and mid grow 1.45×, just under the threshold, and all of it before month 7;
-  - frontier grows 14.5×, but starts under the 5× "large" threshold.
-  The thresholds are judgement calls and are left unchanged here.
+- **The ratio is not overpayment.** The forward view now reports the median / cheapest ratio at months 0, 12, 24
+  and 36 instead of large / widening flags. The tier median buys better models over time, while the cheapest view
+  holds today's capability fixed. Small and mid ratios stop growing at month 7, when their cheapest model reaches
+  the floor. Frontier ratios grow until month 15.
 
 ## Judgement calls
 
@@ -179,15 +211,19 @@ Rerun with `uv run python -m workflows.forward_view --version v5`. Results are i
    - Base is the central rate.
    - Fast is the fastest estimate. For mid that is a single estimate (÷51). It hardly matters, because the floor
      binds within 2 months either way.
+   - The floor is its own scenario parameter: flat in base and slow, and ÷2.0 a year in fast. Fast uses the small
+     band's base rate because the floor comes from small- and mid-level history: it is how fast the cheapest
+     capability has been getting cheaper.
    - Slow is no change, v4's definition, even though frontier's slowest estimate is ÷2.9. That keeps slow comparable
      across versions and conservative for a cost model.
-5. **The floor.** The floor is the price of ECI ≥ 139, held to its v4 path.
+5. **The floor.** The floor starts at today's price of ECI ≥ 139 and moves at its scenario factor.
    - **Why.** Every small and mid estimate ends at gpt-oss-20b or gpt-5-nano. The history therefore shows prices
      falling to the floor, not through it.
    - **Without it,** frontier at ÷9.1 would reach $0.0027 by month 36, about 30× below the cheapest model priced
      today.
-   - **Why ECI ≥ 139 and not ECI ≥ 120 ($0.0875).** It keeps the lookup monotone: nothing at ≥ 140 can be cheaper
-     than the cheapest model at ≥ 139 while that one is still sold at its price.
+   - **Why ECI ≥ 139 and not ECI ≥ 120 ($0.0875).** Today nothing at ≥ 140 can be cheaper than the cheapest model at
+     ≥ 139. Where the fast floor falls below gpt-5-nano's v4 path, ECI 135–139 follow it, so the lookup stays
+     monotone.
 6. **Floor first, then cheapest at or above.** In the other order, unfloored frontier paths, which can fall far
    below the floor, would replace Claude Haiku 5.5 at the small and mid edges with GPT-6.1 Terra after month 18. That
    would change their token mix but not their blended price.

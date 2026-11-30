@@ -216,8 +216,10 @@ v5 measures each band's own rate from history. It compares the cheapest price at
 12 anchor months, frontier-level capability got cheaper about ÷9 a year (range ÷2.9 to ÷18), and small and mid about
 ÷2 a year. Both rates are faster than v4's. v5 gives each band its own rate.
 
-No band falls below the floor, the price of ECI ≥ 139 (today gpt-5-nano, $0.1375 blended). The history shows prices
-falling to that floor, not through it. In base, small and mid reach the floor by month 7 and frontier by month 15.
+No band falls below a price floor that starts at today's ECI ≥ 139 price (gpt-5-nano, $0.1375 blended). The history
+shows prices falling to that floor, not through it. The floor is a scenario parameter: flat in base and slow, ÷2.0 a
+year in fast (the small band's measured rate). In base, small and mid reach the floor by month 7 and frontier by
+month 15.
 
 Only the capability lookup changes. `curve_v5.csv` and `tier_history_v5.csv` are copies of v4's, and v4's files are
 untouched. Method, results, data limits and judgement calls are in
@@ -272,7 +274,7 @@ uv run python -m workflows.forward_view --version v5     # curve_v5 -> reports/w
 
 Costs every profile for months 0-36, every scenario and both price views, and writes
 `reports/workflows/forward_view.md` (method, summary tables at months 0, 12, 24 and 36, the routing gap
-between the two price views, charts and limitations) plus `forward_view.csv`, `forward_summary.csv`,
+between the two price views with the median / cheapest ratio per workflow at those months, charts and limitations) plus `forward_view.csv`, `forward_summary.csv`,
 `routing_gap.csv` and three charts. Every output carries the "assumed volumes, v2, 27 Nov 2026" label.
 
 ### Capability bands and the two price views

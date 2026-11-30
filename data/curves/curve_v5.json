@@ -29,8 +29,18 @@
    }
   }
  },
- "floor_band": "thresholds below the small band keep v4's rates",
- "floor_rule": "no threshold projects below a lower threshold's price; where it would, it is held at that price with its own model's price structure (floored = true)",
+ "floor": {
+  "eci_min": 139.0,
+  "price_today": 0.13749999999999998,
+  "scenario_annual_factors": {
+   "base": 1.0,
+   "fast": 0.5,
+   "slow": 1.0
+  },
+  "rule": "no threshold in the small, mid or frontier bands projects below the floor; where it would, it is held there with its own model's price structure (floored = true)"
+ },
+ "floor_band": "thresholds below the small band keep v4's paths, except where a higher threshold is cheaper (from_higher_threshold = true: ECI 135-139 in fast)",
+ "monotone": "no threshold costs more than a higher one (cheapest at or above)",
  "unchanged": "curve_v5.csv and tier_history_v5.csv are copies of v4's",
  "report": "reports/curve_v5_band_rates.md"
 }
