@@ -232,6 +232,24 @@ untouched. Method, results, data limits and judgement calls are in
 | `data/curves/curve_v5.csv`, `tier_history_v5.csv` | Copies of v4's, so `PriceCurves.load(version="v5")` loads one set. |
 | `reports/curve_v5_band_rates.md`, `.csv`, `.png`, `curve_v5_results.json` | Report, every estimate, chart, summaries and sensitivities. |
 
+### Finance capability check
+
+```bash
+uv run python scripts/finance_capability_check.py
+```
+
+Tests whether the band routing gaps hold when "meets the band" is judged on Artificial Analysis' finance and
+accounting index instead of Epoch's ECI. It reads the Artificial Analysis free-tier model list from the git-ignored
+`.cache/aa/`, fetched once from `/api/v2/language/models/free` with `AA_API_KEY` from `.env`. The free tier needs
+attribution and doesn't allow redistribution, so raw responses are never committed. Only derived tables and a chart
+go to `reports/finance/`, each marked "Source: Artificial Analysis (artificialanalysis.ai)".
+
+Results as of Nov 2026, in [`reports/finance_capability_check.md`](reports/finance_capability_check.md):
+- **Mid:** Claude Haiku 5.5 still meets the mid band on finance, so the mid gap holds at 20×. It widens to 35× if
+  newer models without an ECI count.
+- **Frontier:** GPT-6.1 Terra falls below the frontier edge on finance, and the frontier gap narrows to 3.0–4.2×.
+- **Small:** can't be placed on the finance scale.
+
 ## Workflow layer: token profiles
 
 A **profile** describes one workflow as token volumes per task. Price data stays in the curve;

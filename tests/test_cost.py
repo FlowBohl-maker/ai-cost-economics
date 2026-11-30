@@ -489,3 +489,20 @@ def test_forward_view_ratio_table(v5):
     assert not {"flag", "large", "widening"} & set(r.columns)
     assert (r.ratio_m0 >= 1).all() and (r.ratio_m36 >= r.ratio_m0).all()
     assert not hasattr(fv, "LARGE_RATIO") and not hasattr(fv, "WIDEN")
+
+
+# ---------------------------------------------------------------- finance check: name matching (no AA data needed)
+
+
+def test_finance_match_keys():
+    from finance_capability_check import edge_by_rank, keys
+    assert keys("Claude 4.5 Haiku")[0] != keys("Claude Haiku 4.5")[0]
+    assert keys("Claude 4.5 Haiku")[1] == keys("Claude Haiku 4.5")[1]
+    assert keys("GPT-4.5")[1] != keys("GPT-5.4")[1]  # numbers keep their order
+    assert keys("Qwen3.8 27B")[0] == keys("qwen-3-8-27b")[0] == keys("Qwen 3.8 27B")[0]
+    assert keys("Grok 4.20 0309")[2] == keys("grok-4-20")[2] and keys("Grok 4.20 0309")[0] != keys("grok-4-20")[0]
+    assert keys("Gemma 4 31B IT")[2] == keys("Gemma 4 31B")[2]
+    assert keys("Kimi K2 (Jul 2025)")[0] == keys("kimi-k2")[0]
+    eci = pd.Series([170.0, 165.0, 160.0, 150.0])
+    fin = pd.Series([50.0, 60.0, 40.0, 30.0])
+    assert edge_by_rank(eci, fin, 162) == (50.0, 2)  # two models meet ECI 162, so the 2nd-best finance score
